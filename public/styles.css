@@ -52,25 +52,22 @@ html[lang^="en"] .intro > p { max-width: 19rem; }
 .exhibition { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16.7rem, 21.4rem); gap: 1.25rem; align-items: start; }
 .stage, .catalogue { border: 1px solid var(--line); background: var(--card); border-radius: 7px; min-width: 0; }
 .stage { container-type: inline-size; }
-.stage[data-scene="hall"] { color: #ebf3f7; background: #162b3b; border-color: #345064; }
-.stage[data-scene="hall"] .stage-head { border-bottom: 1px solid #577589; }
-.stage[data-scene="hall"] .location-icon { border-color: #80cfdf; }
-.stage[data-scene="hall"] .location-icon::after { background: #80cfdf; }
-.stage[data-scene="hall"] .stage-actions button[aria-pressed="true"] { color: #102a37; background: #b7dfe9; }
-.stage[data-scene="hall"] .stage-actions button:hover:not([aria-pressed="true"]) { background: #355265; color: #f3f7fa; }
-.stage[data-scene="hall"] .stage-actions .reset { border-color: #698292; }
-.stage[data-scene="hall"] .stage-foot { color: #d3e4ef; border-top: 1px solid #577589; }
-.stage[data-scene="hall"] .orientation { background: #132b43ed; color: #e3f4fc; border: 1px solid #85abbd; }
-.stage[data-scene="hall"] .orientation span + span { color: #92d9ef; }
-.stage[data-scene="hall"] .viewport { background: #18364b; }
-.stage[data-scene="hall"] #loading { color: #d2edf4; }
-.stage[data-scene="hall"] :focus-visible { outline-color: #8bd9f2; }
-.analysis-legend { display: flex; align-items: baseline; gap: .35rem .85rem; flex-wrap: wrap; padding: .52rem .85rem; color: #e1edf4; background: #244156; font-size: .8rem; }
-.analysis-legend h3 { color: #d5ebf3; font-size: inherit; font-weight: 750; }
+.stage[data-scene="hall"] { color: #283e47; background: #fcfbf7; border-color: #d9dcd6; }
+.stage[data-scene="hall"] .stage-head { border-bottom: 1px solid #d9dcd6; }
+.stage[data-scene="hall"] .location-icon { border-color: #54808e; }
+.stage[data-scene="hall"] .location-icon::after { background: #54808e; }
+.stage[data-scene="hall"] .stage-actions button[aria-pressed="true"] { color: #193a47; background: #dce8ee; border-color: #5f7f8a; box-shadow: inset 0 -1px #5f7f8a; }
+.stage[data-scene="hall"] .stage-actions button:hover:not([aria-pressed="true"]) { background: #edf1ee; }
+.stage[data-scene="hall"] .stage-foot { border-top: 1px solid #d9dcd6; }
+.stage[data-scene="hall"] .orientation { background: #fbfcf7ef; color: #284552; border: 1px solid #bacbd0; }
+.stage[data-scene="hall"] .orientation span + span { color: #487180; }
+.stage[data-scene="hall"] .viewport { background: #e7edee; }
+.analysis-legend { display: flex; align-items: baseline; gap: .35rem .85rem; flex-wrap: wrap; padding: .52rem .85rem; color: #34464d; background: #eef2f2; font-size: .8rem; }
+.analysis-legend h3 { color: #294657; font-size: inherit; font-weight: 750; }
 .analysis-legend ul { display: flex; align-items: center; flex-wrap: wrap; margin: 0; padding: 0; gap: .32rem .75rem; list-style: none; }
-.analysis-legend #plan-feature-items { padding-inline-start: .65rem; border-inline-start: 1px solid #628296; }
+.analysis-legend #plan-feature-items { padding-inline-start: .65rem; border-inline-start: 1px solid #bfcdd0; }
 .analysis-legend li { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-.analysis-legend i { width: .63rem; height: .63rem; border-radius: 2px; background: var(--swatch); }
+.analysis-legend i { width: .63rem; height: .63rem; border: 1px solid #283d492e; border-radius: 2px; background: var(--swatch); }
 .stage-head, .catalogue-head { display: flex; align-items: center; justify-content: space-between; gap: .35rem; min-height: 3.6rem; padding: .48rem .85rem; }
 .scene-name { display: flex; align-items: center; gap: .52rem; min-width: 0; }
 .scene-name h2 { font-size: clamp(.9rem, 1.25vw, 1.05rem); min-width: 0; }
@@ -83,7 +80,6 @@ html[lang^="en"] .intro > p { max-width: 19rem; }
 .stage-actions .reset { border-color: var(--line); margin-left: .16rem; }
 .reset span:first-child { font-size: 1.14em; margin-right: .27em; line-height: 1; }
 .stage-actions .fullscreen-toggle { display: inline-flex; align-items: center; gap: .35rem; border-color: var(--line); }
-.stage[data-scene="hall"] .fullscreen-toggle { border-color: #698292; }
 .fullscreen-icon { width: .79rem; height: .79rem; flex: 0 0 auto; position: relative; color: currentColor; }
 .fullscreen-icon::before, .fullscreen-icon::after { content: ""; position: absolute; width: .32rem; height: .32rem; border: solid currentColor; border-width: .11rem 0 0 .11rem; }
 .fullscreen-icon::before { top: 0; left: 0; }

@@ -59,6 +59,7 @@ export function createViewer(viewport, events) {
 
   function positionCamera() {
     if (state.ceiling) state.ceiling.visible = !overview;
+    if (state.exterior) state.exterior.visible = !overview;
     avatar.group.visible = follow;
     avatar.shadow.visible = follow;
     if (playerCar) playerCar.visible = driving;
@@ -199,7 +200,7 @@ export function createViewer(viewport, events) {
     traffic = paths ? createTraffic(state.scene, paths, state.bounds, state.blockers) : undefined;
     playerCar = exhibit ? makeCar('#386b83') : undefined;
     if (playerCar) state.scene.add(playerCar);
-    renderer.shadowMap.needsUpdate = inStreet;
+    renderer.shadowMap.needsUpdate = true;
     reset();
   }
 
@@ -328,6 +329,7 @@ export function createViewer(viewport, events) {
     setAnalysis(enabled) {
       analysis = enabled;
       applyAnalysis();
+      if (!inStreet) renderer.shadowMap.needsUpdate = true;
       schedule();
     },
     setView(mode) {

@@ -21,14 +21,14 @@ function path(ctx, vertices, finish) {
 }
 
 function grid(ctx, width, height, spacing) {
-  ctx.strokeStyle = '#70aec032';
+  ctx.strokeStyle = '#748e9f30';
   ctx.lineWidth = 1;
   for (let x = 0; x <= width; x += spacing) path(ctx, [[x, 0], [x, height]], 'stroke');
   for (let y = 0; y <= height; y += spacing) path(ctx, [[0, y], [width, y]], 'stroke');
 }
 
 export function drawPlan(ctx, exhibit, width, height) {
-  ctx.fillStyle = '#112739';
+  ctx.fillStyle = '#e9eeed';
   ctx.fillRect(0, 0, width, height);
   grid(ctx, width, height, width / 24);
   const edge = width * .025;
@@ -61,13 +61,13 @@ export function drawPlan(ctx, exhibit, width, height) {
   }
   for (const [roadWidth, vertices] of exhibit.roads) {
     const points = vertices.map(point);
-    ctx.strokeStyle = featureColour.road;
+    ctx.strokeStyle = '#a2aeb4';
     ctx.lineWidth = Math.max(2, roadWidth * w / SIZE.width);
     path(ctx, points, 'stroke');
-    ctx.strokeStyle = '#4e6a7e';
+    ctx.strokeStyle = featureColour.road;
     ctx.lineWidth *= .72;
     path(ctx, points, 'stroke');
-    ctx.strokeStyle = featureColour.road;
+    ctx.strokeStyle = '#8396a1';
     ctx.lineWidth = Math.max(.9, w / 310);
     ctx.setLineDash([w / 105, w / 83]);
     path(ctx, points, 'stroke');
@@ -75,57 +75,56 @@ export function drawPlan(ctx, exhibit, width, height) {
   }
   for (const [, x, y, buildingW, buildingD] of exhibit.buildings) {
     const [left, top] = point([x - buildingW / 2, y - buildingD / 2]);
-    ctx.fillStyle = '#101f334f';
+    ctx.fillStyle = '#263b5040';
     ctx.fillRect(left, top, buildingW * w / 100, buildingD * h / 100);
-    ctx.strokeStyle = '#f0f4fa';
+    ctx.strokeStyle = '#4b606d';
     ctx.lineWidth = Math.max(1.2, w / 385);
     ctx.strokeRect(left + 2, top + 2, buildingW * w / 100 - 4, buildingD * h / 100 - 4);
   }
-  ctx.strokeStyle = '#80bdd1';
+  ctx.strokeStyle = '#92a7af';
   ctx.lineWidth = 1.6;
   ctx.strokeRect(edge, edge, w, h);
 }
 
 function drawNorth(ctx, x, y, size) {
   ctx.textAlign = 'center';
-  label(ctx, 'N', x, y - size * .66, size * .66, '#a9deee', 800);
+  label(ctx, 'N', x, y - size * .66, size * .66, '#3b5868', 800);
   ctx.textAlign = 'start';
-  ctx.fillStyle = '#8cdbed';
+  ctx.fillStyle = '#648b9d';
   path(ctx, [[x, y - size * .47], [x - size * .24, y + size * .36], [x, y + size * .19], [x + size * .24, y + size * .36]], 'fill');
 }
 
 function frame(ctx, width, height) {
-  const glow = ctx.createLinearGradient(0, 0, width, height);
-  glow.addColorStop(0, '#173246');
-  glow.addColorStop(1, '#0c1c2b');
-  ctx.fillStyle = glow;
+  const paper = ctx.createLinearGradient(0, 0, width, height);
+  paper.addColorStop(0, '#faf9f4');
+  paper.addColorStop(1, '#f0f2ef');
+  ctx.fillStyle = paper;
   ctx.fillRect(0, 0, width, height);
-  grid(ctx, width, height, 32);
-  ctx.strokeStyle = '#7ac3d779';
+  ctx.strokeStyle = '#a8b5b987';
   ctx.lineWidth = 2;
   ctx.strokeRect(16, 16, width - 32, height - 32);
 }
 
 export function studioTitle(ctx) {
   frame(ctx, 1280, 440);
-  ctx.fillStyle = '#92d9ef';
+  ctx.fillStyle = '#648b9d';
   ctx.fillRect(57, 75, 78, 6);
-  label(ctx, local('地理 × DT & STEAM', 'Geography × DT & STEAM'), 55, 138, 38, '#a9d9e6', 750, 610);
-  label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 248, local(92, 55), '#f0f6f9', 800, 632);
-  label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 320, 41, '#c5dbe6', 600, 610);
-  label(ctx, local('2D 班作品展', 'Class 2D Exhibition'), 55, 374, 29, '#9bd4e6');
+  label(ctx, local('地理 × DT & STEAM', 'Geography × DT & STEAM'), 55, 138, 38, '#446c7e', 750, 610);
+  label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 248, local(92, 55), '#233741', 800, 632);
+  label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 320, 41, '#465e69', 600, 610);
+  label(ctx, local('2D 班作品展', 'Class 2D Exhibition'), 55, 374, 29, '#446c7e');
   ctx.save();
   ctx.translate(715, 71);
   drawPlan(ctx, exhibits[0], 495, 269);
   ctx.restore();
   drawNorth(ctx, 1177, 110, 39);
-  label(ctx, local('第 1 組布局示意', 'Group 1 site plan'), 720, 381, 24, '#c6e2ee');
+  label(ctx, local('第 1 組布局示意', 'Group 1 site plan'), 720, 381, 24, '#4c636f');
 }
 
 export function geographyBoard(ctx) {
   frame(ctx, 960, 560);
-  label(ctx, local('地理', 'Geography'), 39, 68, 44, '#98d9ee', 800);
-  label(ctx, local('道路同土地用途', 'Roads and land use'), 39, 122, 41, '#ecf6f9', 760);
+  label(ctx, local('地理', 'Geography'), 39, 68, 44, '#446c7e', 800);
+  label(ctx, local('道路同土地用途', 'Roads and land use'), 39, 122, 41, '#233741', 760);
   ctx.save();
   ctx.translate(40, 150);
   drawPlan(ctx, exhibits[2], 655, 349);
@@ -134,15 +133,15 @@ export function geographyBoard(ctx) {
   for (const [i, item] of landUses.entries()) {
     ctx.fillStyle = item.colour;
     ctx.fillRect(725, 190 + i * 40, 18, 14);
-    label(ctx, local(item.zh, item.en), 756, 204 + i * 40, local(26, 22), '#e3edf3', 500, 171);
+    label(ctx, local(item.zh, item.en), 756, 204 + i * 40, local(26, 22), '#344c58', 500, 171);
   }
-  label(ctx, local('第 3 組布局示意', 'Group 3 site plan'), 42, 530, 23, '#a8d0dd');
+  label(ctx, local('第 3 組布局示意', 'Group 3 site plan'), 42, 530, 23, '#4c636f');
 }
 
 export function steamBoard(ctx) {
   frame(ctx, 960, 560);
-  label(ctx, 'STEAM', 40, 68, 40, '#98d9ee', 800);
-  label(ctx, local('平面、立面同模型', 'Plan, Elevation and Model'), 40, 121, 41, '#ecf6f9', 760);
+  label(ctx, 'STEAM', 40, 68, 40, '#446c7e', 800);
+  label(ctx, local('平面、立面同模型', 'Plan, Elevation and Model'), 40, 121, 41, '#233741', 760);
   ctx.save();
   ctx.translate(41, 175);
   drawPlan(ctx, exhibits[1], 250, 159);
@@ -150,7 +149,7 @@ export function steamBoard(ctx) {
   ctx.save();
   ctx.translate(356, 162);
   grid(ctx, 240, 189, 18);
-  ctx.strokeStyle = '#93cee0';
+  ctx.strokeStyle = '#597988';
   ctx.lineWidth = 2.4;
   ctx.strokeRect(25, 71, 117, 90);
   ctx.strokeRect(152, 26, 62, 135);
@@ -179,14 +178,14 @@ export function steamBoard(ctx) {
     [local('立面', 'Elevation'), local('比較高度、比例同外形', 'Compare height and form'), 355],
     [local('模型', 'Model'), local('用 3D 打印組成街區', 'Build the 3D-printed model'), 655],
   ]) {
-    label(ctx, title, x, 408, 34, '#eef5f8', 750);
-    label(ctx, copy, x, 453, 23, '#bbd3df', 500, 267);
+    label(ctx, title, x, 408, 34, '#233741', 750);
+    label(ctx, copy, x, 453, 23, '#465e69', 500, 267);
   }
-  label(ctx, local('圖示用於比較布局同體量', 'The diagrams compare layout and building massing.'), 42, 530, 23, '#a8d0dd');
+  label(ctx, local('圖示用於比較布局同體量', 'The diagrams compare layout and building massing.'), 42, 530, 23, '#4c636f');
 }
 
 export function floorCompass(ctx) {
-  ctx.strokeStyle = '#a7d9e8bc';
+  ctx.strokeStyle = '#557684a8';
   ctx.lineWidth = 3.8;
   ctx.beginPath();
   ctx.arc(192, 192, 142, 0, Math.PI * 2);
@@ -199,18 +198,18 @@ export function floorCompass(ctx) {
     const point = r => [192 + r * Math.cos(angle), 192 + r * Math.sin(angle)];
     path(ctx, [point(147), point(i % 4 === 0 ? 163 : 155)], 'stroke');
   }
-  ctx.fillStyle = '#8cdbed';
+  ctx.fillStyle = '#658692c7';
   path(ctx, [[192, 96], [164, 236], [192, 221], [220, 236]], 'fill');
   ctx.textAlign = 'center';
-  label(ctx, 'N', 192, 78, 33, '#d4edf5', 800);
-  label(ctx, local('北', 'North'), 192, 297, 27, '#aeccdb', 700);
+  label(ctx, 'N', 192, 78, 33, '#526a74', 800);
+  label(ctx, local('北', 'North'), 192, 297, 27, '#58717c', 700);
   ctx.textAlign = 'start';
 }
 
 export function comparisonBoard(ctx) {
   frame(ctx, 960, 560);
-  label(ctx, local('四組布局比較', 'Comparing the Four Site Plans'), 43, 73, 46, '#ebf5f9', 800);
-  label(ctx, local('道路同各色地皮用途', 'Roads and land-use colours'), 45, 111, 24, '#b4d8e6');
+  label(ctx, local('四組布局比較', 'Comparing the Four Site Plans'), 43, 73, 46, '#233741', 800);
+  label(ctx, local('道路同各色地皮用途', 'Roads and land-use colours'), 45, 111, 24, '#465e69');
   for (const [i, exhibit] of exhibits.slice(0, 4).entries()) {
     const x = 43 + (i % 2) * 443;
     const y = 134 + Math.floor(i / 2) * 197;
@@ -218,21 +217,21 @@ export function comparisonBoard(ctx) {
     ctx.translate(x, y);
     drawPlan(ctx, exhibit, 390, 149);
     ctx.restore();
-    label(ctx, tableGroup(exhibit), x, y + 177, 25, '#d9ecf3', 700, 390);
+    label(ctx, tableGroup(exhibit), x, y + 177, 25, '#344c58', 700, 390);
   }
 }
 
 export function heightsBoard(ctx) {
   frame(ctx, 960, 560);
-  label(ctx, local('建築高度比較', 'Comparing Building Heights'), 43, 73, 46, '#ebf5f9', 800);
-  label(ctx, local('相對高度按作品相重建', 'Relative heights are estimated from photos of the models.'), 45, 111, 24, '#b4d8e6');
+  label(ctx, local('建築高度比較', 'Comparing Building Heights'), 43, 73, 46, '#233741', 800);
+  label(ctx, local('相對高度按作品相重建', 'Relative heights are estimated from photos of the models.'), 45, 111, 24, '#465e69');
   const highest = Math.max(...exhibits.flatMap(item => item.buildings.map(building => building[5])));
   for (const [i, exhibit] of exhibits.slice(0, 4).entries()) {
     const x = 46 + i * 223;
     const base = 469;
     const spacing = Math.min(31, 169 / exhibit.buildings.length);
-    label(ctx, tableGroup(exhibit), x, 509, 24, '#d9ecf3', 700, 173);
-    ctx.strokeStyle = '#6faec2';
+    label(ctx, tableGroup(exhibit), x, 509, 24, '#344c58', 700, 173);
+    ctx.strokeStyle = '#829da8';
     ctx.lineWidth = 2;
     path(ctx, [[x, base], [x + 173, base]], 'stroke');
     exhibit.buildings.forEach((building, index) => {
@@ -240,17 +239,17 @@ export function heightsBoard(ctx) {
       const left = x + 4 + spacing * index;
       ctx.fillStyle = building[6];
       ctx.fillRect(left, base - h, spacing * .76, h);
-      ctx.strokeStyle = '#dcecf47a';
+      ctx.strokeStyle = '#627f8b93';
       ctx.strokeRect(left, base - h, spacing * .76, h);
     });
   }
 }
 
 export function tableLabel(ctx, exhibit) {
-  ctx.fillStyle = '#113246';
+  ctx.fillStyle = '#f4f5f0';
   ctx.fillRect(0, 0, 768, 256);
   ctx.fillStyle = exhibit.accent;
   ctx.fillRect(0, 0, 18, 256);
-  label(ctx, tableGroup(exhibit), 43, 115, 68, '#ecf6fa', 800, 684);
-  label(ctx, local(exhibit.title, exhibit.titleEn), 44, 190, 37, '#b3dce8', 580, 683);
+  label(ctx, tableGroup(exhibit), 43, 115, 68, '#304856', 800, 684);
+  label(ctx, local(exhibit.title, exhibit.titleEn), 44, 190, 37, '#4c6571', 580, 683);
 }
