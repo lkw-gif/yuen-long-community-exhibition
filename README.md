@@ -1,5 +1,7 @@
 # 元朗社區設計｜2D 虛擬展覽
 
+[GitHub Pages 中文版](https://lkw-gif.github.io/yuen-long-community-exhibition/) · [English version](https://lkw-gif.github.io/yuen-long-community-exhibition/en/)
+
 獨立嘅 Three.js 網站。四組作品喺同一展館展出，每組展枱同街景都由同一份布局資料生成。重建參考學生作品相，位置、尺寸、立面同街道物料均為示意。
 
 ## 本機預覽
@@ -12,6 +14,8 @@ npm run preview
 ```
 
 開啟 `http://127.0.0.1:4187/` 睇中文版，或 `http://127.0.0.1:4187/en/` 睇英文版。`dist/` 可部署到靜態網站主機，輸出自帶固定版本嘅 Three.js 同授權檔案。
+
+GitHub 嘅 `main` 分支更新後，GitHub Actions 會測試、建置同發佈兩個語言版本。
 
 ## 加入作品
 
