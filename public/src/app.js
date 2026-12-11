@@ -1,7 +1,10 @@
-import { exhibits, groupLabel, photo } from './exhibits.js';
+import { exhibits, groupLabel, groupLabelEn, landUses, photo, planFeatures } from './exhibits.js';
+import { local } from './language.js';
+import { mountFullscreen } from './fullscreen.js';
 
 const get = id => document.getElementById(id);
 const viewport = get('viewport');
+const stage = get('stage');
 const photoDialog = get('photo-dialog');
 const helpDialog = get('help-dialog');
 const controlsText = get('controls-text');
@@ -20,6 +23,41 @@ let returnTarget;
 let imageView = 'model';
 let angle = 1;
 
+const groupText = exhibit => local(groupLabel(exhibit), groupLabelEn(exhibit));
+const titleText = exhibit => local(exhibit.title, exhibit.titleEn);
+// Both dialogs and scene announcements remain in the fullscreen surface.
+stage.append(photoDialog, get('announcer'));
+mountFullscreen(stage, get('fullscreen-toggle'), get('fullscreen-label'), [
+  ...document.querySelectorAll('.site-bar, .intro, .catalogue, .site-foot'),
+]);
+
+for (const [element, zh, en] of [
+  [document.querySelector('.header-actions'), '語言及操作', 'Language and controls'],
+  [document.querySelector('.stage-actions'), '視角設定', 'View controls'],
+  [viewport, '互動 3D 場景', 'Interactive 3D scene'],
+  [get('touch-controls'), '方向控制', 'Direction controls'],
+  [get('plan-feature-items'), '地圖符號', 'Map features'],
+  [get('reset'), '返回起點', 'Return to start'],
+  [photoDialog.querySelector('.photo-views'), '作品圖片', 'Project images'],
+  [photoDialog.querySelector('[data-dismiss]'), '關閉相片', 'Close photos'],
+  [helpDialog.querySelector('[data-dismiss]'), '關閉操作說明', 'Close controls'],
+  ...[['forward', '向前', 'Forward'], ['left', '向左', 'Left'], ['back', '向後', 'Back'], ['right', '向右', 'Right']]
+    .map(([key, zh, en]) => [get('touch-controls').querySelector(`[data-drive="${key}"]`), zh, en]),
+]) element.setAttribute('aria-label', local(zh, en));
+get('reset').title = local('返回起點', 'Return to start');
+get('follow-view').title = local('第三人稱步行', 'Third-person walking');
+
+for (const [id, entries] of [['land-use-items', landUses], ['plan-feature-items', planFeatures]]) {
+  for (const entry of entries) {
+    const item = document.createElement('li');
+    const sample = document.createElement('i');
+    sample.setAttribute('aria-hidden', 'true');
+    sample.style.setProperty('--swatch', entry.colour);
+    item.append(sample, local(entry.zh, entry.en));
+    get(id).append(item);
+  }
+}
+
 for (const [index, exhibit] of exhibits.entries()) {
   const item = document.createElement('li');
   const button = document.createElement('button');
@@ -33,9 +71,9 @@ for (const [index, exhibit] of exhibits.entries()) {
   const description = document.createElement('span');
   description.className = 'card-text';
   const label = document.createElement('span');
-  label.textContent = groupLabel(exhibit);
+  label.textContent = groupText(exhibit);
   const title = document.createElement('strong');
-  title.textContent = exhibit.title;
+  title.textContent = titleText(exhibit);
   description.append(label, title);
   button.append(thumb, description);
   item.append(button);
@@ -57,9 +95,9 @@ function announce(message) {
 function update() {
   const active = exhibits[street];
   const overhead = view === 'overview';
-  get('catalogue-title').nextElementSibling.textContent = `${exhibits.length} 組`;
-  get('stage').dataset.scene = active ? 'street' : 'hall';
-  get('scene-title').textContent = active ? `${groupLabel(active)}｜${active.title}` : '2D 虛擬展館';
+  get('catalogue-count').textContent = local(`${exhibits.length} 組`, `${exhibits.length} groups`);
+  stage.dataset.scene = active ? 'street' : 'hall';
+  get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : local('2D 虛擬展館', 'Class 2D Virtual Gallery');
   get('orientation').hidden = !available;
   get('scene-links').hidden = !active || !available;
   get('return-hall').hidden = !active;
@@ -72,20 +110,22 @@ function update() {
   get('traffic-toggle').hidden = !active;
   get('traffic-toggle').setAttribute('aria-pressed', String(animateStreet));
   get('touch-controls').hidden = !available || overhead || !touch.matches;
-  get('scene-mode').textContent = !available ? '相片參觀' : view === 'drive' ? '街道駕駛' : active ? '社區街景' : analysis ? '地理分析' : '展館';
+  get('scene-mode').textContent = !available ? local('相片參觀', 'Photos') : view === 'drive' ? local('街道駕駛', 'Driving') :
+    active ? local('社區街景', 'Streetscape') : analysis ? local('地理分析', 'Site plans') : local('展館', 'Gallery');
   get('enter-street').disabled = !available;
-  get('enter-street').textContent = active && street === selection ? '繼續參觀' : '走入社區';
-  if (!available) controlsText.textContent = '作品相及平面布局';
-  else if (overhead) controlsText.textContent = '拖曳或用 Q、E 轉動俯瞰角度';
-  else if (view === 'drive') controlsText.textContent = touch.matches ? '上下控車 · 左右轉軚' : 'W／S 向前或倒車 · A／D 轉軚';
-  else if (touch.matches) controlsText.textContent = '方向掣移動 · 拖曳轉向';
+  get('enter-street').textContent = active && street === selection ? local('繼續參觀', 'Continue exploring') : local('走入社區', 'Enter neighbourhood');
+  if (!available) controlsText.textContent = local('作品相及平面布局', 'Project photos and plans');
+  else if (overhead) controlsText.textContent = local('拖曳或用 Q、E 轉動俯瞰角度', 'Drag or use Q and E to orbit');
+  else if (view === 'drive') controlsText.textContent = touch.matches ? local('上下控車 · 左右轉軚', 'Up/down to move · Left/right to steer') :
+    local('W／S 向前或倒車 · A／D 轉軚', 'W/S to move · A/D to steer');
+  else if (touch.matches) controlsText.textContent = local('方向掣移動 · 拖曳轉向', 'Use arrows to move · Drag to look');
   else controlsText.innerHTML = keyboardControls;
   for (const id of ['walk-view', 'follow-view', 'drive-view', 'overview', 'reset']) get(id).disabled = !available;
   for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['drive-view', 'drive'], ['overview', 'overview']]) {
     get(id).setAttribute('aria-pressed', String(view === mode));
   }
   get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || helpDialog.open;
-  if (near >= 0) get('nearby').textContent = `睇 ${groupLabel(exhibits[near])} 作品`;
+  if (near >= 0) get('nearby').textContent = local(`睇 ${groupText(exhibits[near])} 作品`, `View Group ${exhibits[near].group} project`);
   buttons.forEach((button, index) => { button.dataset.active = String(index === (street >= 0 ? street : selection)); });
 }
 
@@ -100,13 +140,15 @@ function setPhotoView(view) {
   imageView = view;
   const exhibit = exhibits[selection];
   const image = get('exhibit-image');
-  image.alt = view === 'model' ? angle === 1 ? exhibit.alt : `${groupLabel(exhibit)}模型作品，第 ${angle} 個拍攝角度。` : `${groupLabel(exhibit)} 作品原相俯視圖。`;
+  image.alt = view === 'model' ? angle === 1 ? local(exhibit.alt, exhibit.altEn) :
+    local(`${groupText(exhibit)}模型作品，第 ${angle} 個拍攝角度。`, `Group ${exhibit.group} model, photo angle ${angle}.`) :
+    local(`${groupText(exhibit)}作品原相俯視圖。`, `Original overhead photo of Group ${exhibit.group}'s model.`);
   image.src = photo(exhibit, view, angle);
   get('model-image').setAttribute('aria-pressed', String(view === 'model'));
   get('plan-image').setAttribute('aria-pressed', String(view === 'plan'));
-  get('photo-source').textContent = view === 'model' ? '2D 班學生作品' : '原相俯視圖';
+  get('photo-source').textContent = view === 'model' ? local('2D 班學生作品', 'Class 2D student work') : local('原相俯視圖', 'Original overhead photo');
   get('photo-navigation').hidden = view !== 'model' || exhibit.photoCount < 2;
-  get('photo-position').textContent = `第 ${angle} 張／共 ${exhibit.photoCount} 張`;
+  get('photo-position').textContent = local(`第 ${angle} 張／共 ${exhibit.photoCount} 張`, `Photo ${angle} of ${exhibit.photoCount}`);
 }
 
 function changeAngle(delta) {
@@ -123,9 +165,9 @@ function openPhoto(index, opener = viewport) {
   returnTarget = opener;
   viewer?.resetInput();
   const exhibit = exhibits[index];
-  get('photo-group').textContent = groupLabel(exhibit);
-  get('photo-title').textContent = exhibit.title;
-  get('exhibit-summary').textContent = exhibit.summary;
+  get('photo-group').textContent = groupText(exhibit);
+  get('photo-title').textContent = titleText(exhibit);
+  get('exhibit-summary').textContent = local(exhibit.summary, exhibit.summaryEn);
   setPhotoView('model');
   photoDialog.showModal();
   update();
@@ -162,7 +204,7 @@ async function init() {
     get('loading').hidden = true;
     update();
   } catch (error) {
-    console.warn('3D 展館載入失敗', error);
+    console.warn(local('3D 展館載入失敗', 'The 3D gallery could not load'), error);
     fail3D();
   }
 }
@@ -174,7 +216,7 @@ get('enter-street').addEventListener('click', () => {
     street = selection;
     near = -1;
     setView(view === 'follow' || view === 'drive' ? 'follow' : 'walk');
-    announce(`已進入${groupLabel(exhibits[street])}社區`);
+    announce(local(`已進入${groupText(exhibits[street])}社區`, `Entered Group ${exhibits[street].group}'s neighbourhood.`));
   }
   returnTarget = viewport;
   photoDialog.close();
@@ -190,7 +232,7 @@ get('return-hall').addEventListener('click', () => {
   near = -1;
   setView(view === 'follow' || view === 'drive' ? 'follow' : 'walk');
   viewport.focus({ preventScroll: true });
-  announce(`已返回${groupLabel(exhibits[group])}展枱`);
+  announce(local(`已返回${groupText(exhibits[group])}展枱`, `Returned to Group ${exhibits[group].group}'s table.`));
 });
 
 get('nearby').addEventListener('click', () => openPhoto(near));
@@ -206,20 +248,21 @@ get('analysis-view').addEventListener('click', () => {
   viewer.setAnalysis(analysis);
   if (analysis) setView('overview');
   else update();
-  announce(analysis ? '展枱已顯示道路、建築基座、綠地同水域' : '展枱已顯示立體模型');
+  announce(analysis ? local('展枱已顯示土地用途同道路布局', 'Tables now show land uses and street layouts.') :
+    local('展枱已顯示立體模型', 'Tables now show the 3D models.'));
 });
 get('traffic-toggle').addEventListener('click', () => {
   animateStreet = !animateStreet;
   viewer.setTraffic(animateStreet);
   update();
-  announce(animateStreet ? '街道動態已開啟' : '已暫停街道動態');
+  announce(animateStreet ? local('街道動態已開啟', 'Street activity resumed.') : local('已暫停街道動態', 'Street activity paused.'));
 });
 get('reset').addEventListener('click', () => {
   const mode = view === 'overview' ? 'walk' : view;
   viewer.reset();
   setView(mode);
   viewport.focus({ preventScroll: true });
-  announce('已返回起點');
+  announce(local('已返回起點', 'Returned to the start.'));
 });
 get('retry').addEventListener('click', init);
 get('model-image').addEventListener('click', () => setPhotoView('model'));
@@ -228,7 +271,7 @@ get('previous-photo').addEventListener('click', () => changeAngle(-1));
 get('next-photo').addEventListener('click', () => changeAngle(1));
 get('exhibit-image').addEventListener('error', () => {
   if (imageView === 'plan') setPhotoView('model');
-  else announce('相片暫時載入唔到');
+  else announce(local('相片暫時載入唔到', 'The photo could not load.'));
 });
 get('help-open').addEventListener('click', () => {
   viewer?.resetInput();

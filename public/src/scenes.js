@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { SIZE, exhibits, world } from './exhibits.js';
 import { comparisonBoard, drawPlan, floorCompass, geographyBoard, heightsBoard, steamBoard, studioTitle, tableLabel } from './hall-graphics.js';
+import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYLINDER = new THREE.CylinderGeometry(1, 1, 1, 12);
@@ -332,9 +333,7 @@ function crossingSign(group, mat, x, z, angle) {
     ctx.strokeRect(8, 8, 368, 128);
     ctx.fillStyle = '#fff8e8';
     ctx.font = 'bold 40px "Microsoft JhengHei", "PingFang TC", sans-serif';
-    ctx.fillText('行人過路處', 26, 64);
-    ctx.font = '24px sans-serif';
-    ctx.fillText('Pedestrian crossing', 26, 107);
+    ctx.fillText(local('行人過路處', 'Pedestrian crossing'), 26, 89, 332);
   });
   const material = new THREE.MeshBasicMaterial({ map: surface, toneMapped: false });
   mesh(signpost, PLANE, material, 0, 2.38, .036, 1.62, .59, 1);
@@ -582,7 +581,7 @@ export function makeHall() {
   for (const table of tables) scene.add(table.model);
   return {
     scene, tables, ceiling, blockers: tables, bounds: { x: roomW / 2 - .32, z: roomD / 2 - .32 },
-    start: { x: 0, z: roomD / 2 - 2.4, yaw: 0, pitch: -.12 },
+    start: { x: 0, z: roomD / 2 - 2.4, yaw: 0, pitch: -.155 },
     frame: { x: 0, z: -1.35, width: roomW - 2.7, depth: roomD - 2.1 },
   };
 }

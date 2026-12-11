@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f3f0e6">
-    <meta name="description" content="參觀 2D 班四組同學嘅元朗社區設計。喺同一個 3D 展館睇作品，再行入每組設計嘅街區。">
+    <meta name="description" content="參觀 2D 班四組同學嘅元朗社區設計，再行入佢哋設計嘅 3D 街區。">
     <title>元朗社區設計｜2D 虛擬展覽</title>
     <link rel="icon" href="./favicon.png">
     <link rel="stylesheet" href="./styles.css">
@@ -15,18 +15,24 @@
     <header class="site-bar">
       <div class="identity">
         <span class="identity-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span>基朗中學 <span class="identity-divider" aria-hidden="true"></span> 地理 × DT &amp; STEAM</span>
+        <span><span class="zh" lang="zh-Hant-HK">基朗中學 <span class="identity-divider" aria-hidden="true"></span> 地理 × DT &amp; STEAM</span>
+          <span class="en" lang="en">Kei Long College · Geography × DT &amp; STEAM</span>
+        </span>
       </div>
-      <button class="text-button" id="help-open" type="button">操作說明</button>
+      <nav class="header-actions" aria-label="語言及操作">
+        <a class="text-button language-link zh" href="/en/" lang="en">English</a>
+        <a class="text-button language-link en" href="/" lang="zh-Hant-HK">中文版</a>
+        <button class="text-button" id="help-open" type="button"><span class="zh" lang="zh-Hant-HK">操作說明</span> <span class="en" lang="en">Controls</span></button>
+      </nav>
     </header>
 
     <main>
       <section class="intro" aria-labelledby="title">
         <div>
-          <p class="intro-kicker"><span></span> 2D 班作品展</p>
-          <h1 id="title">元朗社區設計</h1>
+          <p class="intro-kicker"><span aria-hidden="true"></span><span class="zh" lang="zh-Hant-HK">2D 班作品展</span> <span class="en" lang="en">Class 2D Exhibition</span></p>
+          <h1 id="title"><span class="zh" lang="zh-Hant-HK">元朗社區設計</span> <span class="en" lang="en">Yuen Long Community Design</span></h1>
         </div>
-        <p>由桌上沙盤睇四組設計，<br class="intro-break">再行入同學想像嘅元朗街區。</p>
+        <p><span class="zh" lang="zh-Hant-HK">由桌上沙盤睇四組設計，再行入同學想像嘅元朗街區。</span> <span class="en" lang="en">Explore four student models, then walk through their visions for Yuen Long.</span></p>
       </section>
 
       <div class="exhibition">
@@ -34,104 +40,106 @@
           <div class="stage-head">
             <div class="scene-name">
               <span class="location-icon" aria-hidden="true"></span>
-              <h2 id="scene-title">2D 虛擬展館</h2>
+              <h2 id="scene-title"><span class="zh" lang="zh-Hant-HK">2D 虛擬展館</span> <span class="en" lang="en">Class 2D Virtual Gallery</span></h2>
             </div>
-            <div class="stage-actions" aria-label="視角設定">
-              <button id="walk-view" type="button" aria-pressed="true">步行</button>
-              <button id="follow-view" type="button" aria-pressed="false" aria-label="跟隨角色" title="第三人稱步行">跟隨</button>
-              <button id="drive-view" type="button" aria-pressed="false" hidden>駕車</button>
-              <button id="overview" type="button" aria-pressed="false">俯瞰</button>
-              <button id="analysis-view" type="button" aria-pressed="false" aria-controls="analysis-legend">分析圖</button>
-              <button id="reset" type="button" class="reset" aria-label="返回起點" title="返回起點"><span aria-hidden="true">↺</span><span class="reset-label">起點</span></button>
+            <div class="stage-actions" aria-label="視角設定 / View controls">
+              <button id="walk-view" type="button" aria-pressed="true"><span class="zh" lang="zh-Hant-HK">步行</span> <span class="en" lang="en">Walk</span></button>
+              <button id="follow-view" type="button" aria-pressed="false" title="第三人稱步行 / Third-person walking"><span class="zh" lang="zh-Hant-HK">跟隨</span> <span class="en" lang="en">Follow</span></button>
+              <button id="drive-view" type="button" aria-pressed="false" hidden><span class="zh" lang="zh-Hant-HK">駕車</span> <span class="en" lang="en">Drive</span></button>
+              <button id="overview" type="button" aria-pressed="false"><span class="zh" lang="zh-Hant-HK">俯瞰</span> <span class="en" lang="en">Overview</span></button>
+              <button id="analysis-view" type="button" aria-pressed="false" aria-controls="analysis-legend"><span class="zh" lang="zh-Hant-HK">分析圖</span> <span class="en" lang="en">Plans</span></button>
+              <button id="reset" type="button" class="reset" aria-label="返回起點 / Return to start" title="返回起點 / Return to start"><span aria-hidden="true">↺</span><span class="reset-label"><span class="zh" lang="zh-Hant-HK">起點</span> <span class="en" lang="en">Start</span></span></button>
+              <button id="fullscreen-toggle" type="button" class="fullscreen-toggle" aria-controls="stage">
+                <span class="fullscreen-icon" aria-hidden="true"></span><span id="fullscreen-label"><span class="zh" lang="zh-Hant-HK">全畫面</span> <span class="en" lang="en">Full screen</span></span>
+              </button>
             </div>
           </div>
-          <div class="analysis-legend" id="analysis-legend" hidden>
-            <span>布局示意</span>
-            <span><i class="road-key" aria-hidden="true"></i>道路</span>
-            <span><i class="building-key" aria-hidden="true"></i>建築基座</span>
-            <span><i class="green-key" aria-hidden="true"></i>綠地</span>
-            <span><i class="water-key" aria-hidden="true"></i>水域</span>
+          <div class="analysis-legend" id="analysis-legend" aria-labelledby="land-use-title" hidden>
+            <h3 id="land-use-title"><span class="zh" lang="zh-Hant-HK">土地用途</span> <span class="en" lang="en">Land use</span></h3>
+            <ul id="land-use-items"></ul>
+            <ul id="plan-feature-items" aria-label="地圖符號"></ul>
           </div>
-          <div class="viewport" id="viewport" aria-label="互動 3D 場景" tabindex="0" aria-describedby="controls-text">
-            <div id="loading" class="viewport-message" role="status"><span class="busy" aria-hidden="true"></span> 正在準備展館</div>
+          <div class="viewport" id="viewport" aria-label="互動 3D 場景 / Interactive 3D scene" tabindex="0" aria-describedby="controls-text">
+            <div id="loading" class="viewport-message" role="status"><span class="busy" aria-hidden="true"></span><span><span class="zh" lang="zh-Hant-HK">正在準備展館</span> <span class="en" lang="en">Loading the gallery</span></span></div>
             <div id="no-webgl" class="viewport-message fallback" hidden>
-              <h3>可以用相片參觀</h3>
-              <p>呢部裝置暫時開唔到 3D 場景。揀一組作品睇模型相同平面布局。</p>
-              <button id="retry" class="outline-button" type="button">重新載入 3D</button>
+              <h3><span class="zh" lang="zh-Hant-HK">可以用相片參觀</span> <span class="en" lang="en">Browse the photos</span></h3>
+              <p><span class="zh" lang="zh-Hant-HK">呢部裝置暫時開唔到 3D 場景。揀一組作品睇模型相同平面布局。</span> <span class="en" lang="en">The 3D scene is unavailable on this device. Choose a project to view its model photos and plan.</span></p>
+              <button id="retry" class="outline-button" type="button"><span class="zh" lang="zh-Hant-HK">重新載入 3D</span> <span class="en" lang="en">Retry 3D</span></button>
             </div>
             <div class="orientation" id="orientation" hidden aria-hidden="true"><span>N</span><span id="needle">◆</span></div>
             <div class="scene-links" id="scene-links" hidden>
-              <button class="floating-button" id="return-hall" type="button" hidden>返回展枱</button>
-              <button class="floating-button" id="current-photos" type="button" hidden>作品相片</button>
-              <button class="floating-button" id="traffic-toggle" type="button" aria-pressed="true" hidden>街道動態</button>
+              <button class="floating-button" id="return-hall" type="button" hidden><span class="zh" lang="zh-Hant-HK">返回展枱</span> <span class="en" lang="en">Back to gallery</span></button>
+              <button class="floating-button" id="current-photos" type="button" hidden><span class="zh" lang="zh-Hant-HK">作品相片</span> <span class="en" lang="en">Project photos</span></button>
+              <button class="floating-button" id="traffic-toggle" type="button" aria-pressed="true" hidden><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></button>
             </div>
-            <div id="touch-controls" class="drive-pad" aria-label="步行方向" hidden>
-              <button type="button" data-drive="forward" aria-label="向前">▲</button>
-              <button type="button" data-drive="left" aria-label="向左">◀</button>
-              <button type="button" data-drive="back" aria-label="向後">▼</button>
-              <button type="button" data-drive="right" aria-label="向右">▶</button>
+            <div id="touch-controls" class="drive-pad" aria-label="方向控制 / Direction controls" hidden>
+              <button type="button" data-drive="forward" aria-label="向前 / Forward">▲</button>
+              <button type="button" data-drive="left" aria-label="向左 / Left">◀</button>
+              <button type="button" data-drive="back" aria-label="向後 / Backward">▼</button>
+              <button type="button" data-drive="right" aria-label="向右 / Right">▶</button>
             </div>
             <button class="floating-button nearby" id="nearby" type="button" hidden></button>
           </div>
           <footer class="stage-foot">
-            <p id="controls-text"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移動</span><span class="control-separator" aria-hidden="true"></span><span>拖曳轉向</span></p>
-            <span id="scene-mode">展館入口</span>
+            <p id="controls-text"><span class="key-set"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span><span class="zh" lang="zh-Hant-HK">移動</span> <span class="en" lang="en">Move</span></span><span class="control-separator" aria-hidden="true"></span><span><span class="zh" lang="zh-Hant-HK">拖曳轉向</span> <span class="en" lang="en">Drag to look</span></span></p>
+            <span id="scene-mode"><span class="zh" lang="zh-Hant-HK">展館</span> <span class="en" lang="en">Gallery</span></span>
           </footer>
         </section>
 
         <aside class="catalogue" aria-labelledby="catalogue-title">
           <div class="catalogue-head">
-            <h2 id="catalogue-title">作品目錄</h2>
-            <span>4 組</span>
+            <h2 id="catalogue-title"><span class="zh" lang="zh-Hant-HK">作品目錄</span> <span class="en" lang="en">Projects</span></h2>
+            <span id="catalogue-count"><span class="zh" lang="zh-Hant-HK">4 組</span> <span class="en" lang="en">4 groups</span></span>
           </div>
           <ul id="exhibits" class="exhibits"></ul>
-          <noscript><p>請開啟 JavaScript 以使用展覽。</p></noscript>
-          <p class="catalogue-note">揀一組睇作品相同平面布局，再由展枱走入對應嘅街區。</p>
+          <noscript><p><span class="zh" lang="zh-Hant-HK">請開啟 JavaScript 以使用展覽。</span> <span class="en" lang="en">Enable JavaScript to explore the exhibition.</span></p></noscript>
+          <p class="catalogue-note"><span class="zh" lang="zh-Hant-HK">揀一組睇作品相同平面布局，再由展枱走入對應嘅街區。</span> <span class="en" lang="en">Choose a project to see its photos and plan, then enter the 3D neighbourhood.</span></p>
         </aside>
       </div>
 
       <footer class="site-foot">
-        <span>中華基督教會基朗中學</span>
-        <span>街景根據學生作品相重建，尺寸同部分外觀為推算。</span>
+        <span><span class="zh" lang="zh-Hant-HK">中華基督教會基朗中學</span> <span class="en" lang="en">The Church of Christ in China Kei Long College</span></span>
+        <span><span class="zh" lang="zh-Hant-HK">街景根據學生作品相重建，尺寸同部分外觀為推算。</span> <span class="en" lang="en">Streetscapes are based on photos of student models. Dimensions and some details are approximate.</span></span>
       </footer>
     </main>
 
     <dialog id="photo-dialog" aria-labelledby="photo-title">
       <div class="dialog-head">
         <div><p class="dialog-group" id="photo-group"></p><h2 id="photo-title"></h2></div>
-        <button class="close-button" data-dismiss type="button" aria-label="關閉相片">×</button>
+        <button class="close-button" data-dismiss type="button" aria-label="關閉相片 / Close photos">×</button>
       </div>
-      <div class="photo-views" aria-label="作品圖片">
-        <button id="model-image" aria-pressed="true" type="button">模型相</button>
-        <button id="plan-image" aria-pressed="false" type="button">平面布局</button>
+      <div class="photo-views" aria-label="作品圖片 / Project images">
+        <button id="model-image" aria-pressed="true" type="button"><span class="zh" lang="zh-Hant-HK">模型相</span> <span class="en" lang="en">Model photos</span></button>
+        <button id="plan-image" aria-pressed="false" type="button"><span class="zh" lang="zh-Hant-HK">平面布局</span> <span class="en" lang="en">Top view</span></button>
       </div>
       <figure><img id="exhibit-image" alt=""></figure>
       <div class="photo-navigation" id="photo-navigation" hidden>
-        <button id="previous-photo" type="button">上一張</button>
+        <button id="previous-photo" type="button"><span class="zh" lang="zh-Hant-HK">上一張</span> <span class="en" lang="en">Previous</span></button>
         <span id="photo-position" aria-live="polite"></span>
-        <button id="next-photo" type="button">下一張</button>
+        <button id="next-photo" type="button"><span class="zh" lang="zh-Hant-HK">下一張</span> <span class="en" lang="en">Next</span></button>
       </div>
       <p id="exhibit-summary" class="exhibit-summary"></p>
       <div class="dialog-actions">
-        <span id="photo-source">2D 班學生作品</span>
-        <button class="primary-button" id="enter-street" type="button">走入社區</button>
+        <span id="photo-source"><span class="zh" lang="zh-Hant-HK">2D 班學生作品</span> <span class="en" lang="en">Class 2D student work</span></span>
+        <button class="primary-button" id="enter-street" type="button"><span class="zh" lang="zh-Hant-HK">走入社區</span> <span class="en" lang="en">Enter neighbourhood</span></button>
       </div>
     </dialog>
 
     <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
       <div class="dialog-head">
-        <h2 id="help-title">點樣參觀</h2>
-        <button class="close-button" data-dismiss type="button" aria-label="關閉操作說明">×</button>
+        <h2 id="help-title"><span class="zh" lang="zh-Hant-HK">點樣參觀</span> <span class="en" lang="en">How to explore</span></h2>
+        <button class="close-button" data-dismiss type="button" aria-label="關閉操作說明 / Close controls">×</button>
       </div>
       <dl>
-        <div><dt>移動</dt><dd>用 WASD、方向鍵，或者手機畫面嘅方向掣。</dd></div>
-        <div><dt>轉向</dt><dd>用滑鼠或手指拖曳畫面。用鍵盤時，可先用 Tab 揀中場景，再用 Q 同 E 轉向。</dd></div>
-        <div><dt>睇作品</dt><dd>撳展枱、展牌或目錄。想行入街區，就撳「走入社區」。</dd></div>
-        <div><dt>轉視角</dt><dd>用「俯瞰」睇全景，「步行」返到行人高度。</dd></div>
-        <div><dt>比較設計</dt><dd>喺展館撳「分析圖」，用同一套圖例比較四組嘅道路、建築基座、綠地同水域。</dd></div>
-        <div><dt>跟隨角色</dt><dd>用「跟隨」喺角色背後望住佢行，操作同步行一樣。</dd></div>
-        <div><dt>駕駛私家車</dt><dd>入到社區後撳「駕車」。用 W／S 或上下方向掣控車，A／D 或左右掣轉軚。撳「步行」落車。</dd></div>
-        <div><dt>街道動態</dt><dd>每組社區都有行人、私家車同小巴。撳「街道動態」可暫停，方便睇清楚設計。</dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">移動</span> <span class="en" lang="en">Move</span></dt><dd><span class="zh" lang="zh-Hant-HK">用 WASD、方向鍵，或者手機畫面嘅方向掣。</span> <span class="en" lang="en">Use WASD, the arrow keys or the on-screen direction buttons.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">轉向</span> <span class="en" lang="en">Look around</span></dt><dd><span class="zh" lang="zh-Hant-HK">用滑鼠或手指拖曳畫面。用鍵盤時，可先用 Tab 揀中場景，再用 Q 同 E 轉向。</span> <span class="en" lang="en">Drag to look around. With a keyboard, focus the scene with Tab, then turn with Q and E.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">睇作品</span> <span class="en" lang="en">View projects</span></dt><dd><span class="zh" lang="zh-Hant-HK">撳展枱、展牌或目錄。想行入街區，就撳「走入社區」。</span> <span class="en" lang="en">Select a table, label or project. Choose “Enter neighbourhood” to walk through the design.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">轉視角</span> <span class="en" lang="en">Change view</span></dt><dd><span class="zh" lang="zh-Hant-HK">用「俯瞰」睇全景，「步行」返到行人高度。</span> <span class="en" lang="en">Choose “Overview” for a view from above or “Walk” to return to ground level.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">比較設計</span> <span class="en" lang="en">Compare designs</span></dt><dd><span class="zh" lang="zh-Hant-HK">喺展館撳「分析圖」，用同一套圖例比較四組嘅道路、建築基座、綠地同水域。</span> <span class="en" lang="en">Choose “Plans” in the gallery to compare roads, building footprints, green spaces and water.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">跟隨角色</span> <span class="en" lang="en">Follow your character</span></dt><dd><span class="zh" lang="zh-Hant-HK">用「跟隨」喺角色背後望住佢行，操作同步行一樣。</span> <span class="en" lang="en">Choose “Follow” to walk from a third-person view using the same controls.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">駕駛私家車</span> <span class="en" lang="en">Drive</span></dt><dd><span class="zh" lang="zh-Hant-HK">入到社區後撳「駕車」。用 W／S 或上下方向掣控車，A／D 或左右掣轉軚。撳「步行」落車。</span> <span class="en" lang="en">In a neighbourhood, choose “Drive”. Use W/S or Up/Down to move and A/D or Left/Right to steer. Choose “Walk” to get out.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></dt><dd><span class="zh" lang="zh-Hant-HK">每組社區都有行人、私家車同小巴。撳「街道動態」可暫停，方便睇清楚設計。</span> <span class="en" lang="en">Each neighbourhood has pedestrians, cars and minibuses. Use “Street activity” to pause or resume them.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">全畫面</span> <span class="en" lang="en">Full screen</span></dt><dd><span class="zh" lang="zh-Hant-HK">用「全畫面」放大場景。撳「離開全畫面」或 Esc 返回。</span> <span class="en" lang="en">Expand the scene with “Full screen”. Use “Exit full screen” or press Escape to return.</span></dd></div>
       </dl>
     </dialog>
     <div class="sr-only" id="announcer" aria-live="polite"></div>

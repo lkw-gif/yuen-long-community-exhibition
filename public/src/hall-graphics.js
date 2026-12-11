@@ -1,18 +1,16 @@
-import { exhibits, groupLabel, SIZE } from './exhibits.js';
+import { exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js';
+import { local } from './language.js';
 
 const font = '"Microsoft JhengHei", "PingFang TC", "Noto Sans HK", sans-serif';
-export const planColors = {
-  backdrop: '#112739',
-  road: '#e0edf4',
-  building: '#e8ad75',
-  green: '#8fbd8e',
-  water: '#56bfdc',
-};
+const plotColour = Object.fromEntries(landUses.map(item => [item.id, item.colour]));
+const featureColour = Object.fromEntries(planFeatures.map(item => [item.id, item.colour]));
+const tableGroup = exhibit => local(groupLabel(exhibit), groupLabelEn(exhibit));
 
-function label(ctx, text, x, y, size, color, weight = 500) {
+function label(ctx, text, x, y, size, color, weight = 500, maxWidth) {
   ctx.font = `${weight} ${size}px ${font}`;
   ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+  if (maxWidth) ctx.fillText(text, x, y, maxWidth);
+  else ctx.fillText(text, x, y);
 }
 
 function path(ctx, vertices, finish) {
@@ -30,7 +28,7 @@ function grid(ctx, width, height, spacing) {
 }
 
 export function drawPlan(ctx, exhibit, width, height) {
-  ctx.fillStyle = planColors.backdrop;
+  ctx.fillStyle = '#112739';
   ctx.fillRect(0, 0, width, height);
   grid(ctx, width, height, width / 24);
   const edge = width * .025;
@@ -39,19 +37,37 @@ export function drawPlan(ctx, exhibit, width, height) {
   const point = ([x, y]) => [edge + x * w / 100, edge + y * h / 100];
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  for (const [shapes, color] of [[exhibit.parks, planColors.green], [exhibit.water ?? [], planColors.water]]) {
+  for (const [index, [x, y, plotW, plotD, colour]] of exhibit.plots.entries()) {
+    const use = exhibit.plotUses[index];
+    const [left, top] = point([x - plotW / 2, y - plotD / 2]);
+    ctx.fillStyle = use ? plotColour[use] : colour;
+    ctx.fillRect(left, top, plotW * w / 100, plotD * h / 100);
+    if (!use) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, plotW * w / 100, plotD * h / 100);
+      ctx.clip();
+      ctx.strokeStyle = '#0d283bb3';
+      ctx.lineWidth = Math.max(1, w / 360);
+      for (let x0 = left - h; x0 < left + plotW * w / 100; x0 += w / 91) {
+        path(ctx, [[x0, top], [x0 + h, top + h]], 'stroke');
+      }
+      ctx.restore();
+    }
+  }
+  for (const [shapes, color] of [[exhibit.parks, plotColour.green], [exhibit.water ?? [], featureColour.water]]) {
     ctx.fillStyle = color;
     for (const polygon of shapes) path(ctx, polygon.map(point), 'fill');
   }
   for (const [roadWidth, vertices] of exhibit.roads) {
     const points = vertices.map(point);
-    ctx.strokeStyle = planColors.road;
+    ctx.strokeStyle = featureColour.road;
     ctx.lineWidth = Math.max(2, roadWidth * w / SIZE.width);
     path(ctx, points, 'stroke');
     ctx.strokeStyle = '#4e6a7e';
     ctx.lineWidth *= .72;
     path(ctx, points, 'stroke');
-    ctx.strokeStyle = planColors.road;
+    ctx.strokeStyle = featureColour.road;
     ctx.lineWidth = Math.max(.9, w / 310);
     ctx.setLineDash([w / 105, w / 83]);
     path(ctx, points, 'stroke');
@@ -59,10 +75,10 @@ export function drawPlan(ctx, exhibit, width, height) {
   }
   for (const [, x, y, buildingW, buildingD] of exhibit.buildings) {
     const [left, top] = point([x - buildingW / 2, y - buildingD / 2]);
-    ctx.fillStyle = planColors.building;
+    ctx.fillStyle = '#101f334f';
     ctx.fillRect(left, top, buildingW * w / 100, buildingD * h / 100);
-    ctx.strokeStyle = '#5d4b3b';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = '#f0f4fa';
+    ctx.lineWidth = Math.max(1.2, w / 385);
     ctx.strokeRect(left + 2, top + 2, buildingW * w / 100 - 4, buildingD * h / 100 - 4);
   }
   ctx.strokeStyle = '#80bdd1';
@@ -94,40 +110,39 @@ export function studioTitle(ctx) {
   frame(ctx, 1280, 440);
   ctx.fillStyle = '#92d9ef';
   ctx.fillRect(57, 75, 78, 6);
-  label(ctx, '地理 × DT & STEAM', 55, 138, 38, '#a9d9e6', 750);
-  label(ctx, '元朗社區設計', 50, 248, 92, '#f0f6f9', 800);
-  label(ctx, '由街區平面圖到立體模型', 55, 320, 41, '#c5dbe6', 600);
-  label(ctx, '2D 班作品展', 55, 374, 29, '#9bd4e6');
+  label(ctx, local('地理 × DT & STEAM', 'Geography × DT & STEAM'), 55, 138, 38, '#a9d9e6', 750, 610);
+  label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 248, local(92, 55), '#f0f6f9', 800, 632);
+  label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 320, 41, '#c5dbe6', 600, 610);
+  label(ctx, local('2D 班作品展', 'Class 2D Exhibition'), 55, 374, 29, '#9bd4e6');
   ctx.save();
   ctx.translate(715, 71);
   drawPlan(ctx, exhibits[0], 495, 269);
   ctx.restore();
   drawNorth(ctx, 1177, 110, 39);
-  label(ctx, '第 1 組布局示意', 720, 381, 24, '#c6e2ee');
+  label(ctx, local('第 1 組布局示意', 'Group 1 site plan'), 720, 381, 24, '#c6e2ee');
 }
 
 export function geographyBoard(ctx) {
   frame(ctx, 960, 560);
-  label(ctx, '地理', 39, 68, 44, '#98d9ee', 800);
-  label(ctx, '道路同土地用途', 39, 122, 41, '#ecf6f9', 760);
+  label(ctx, local('地理', 'Geography'), 39, 68, 44, '#98d9ee', 800);
+  label(ctx, local('道路同土地用途', 'Roads and land use'), 39, 122, 41, '#ecf6f9', 760);
   ctx.save();
   ctx.translate(40, 150);
   drawPlan(ctx, exhibits[2], 655, 349);
   ctx.restore();
-  drawNorth(ctx, 836, 213, 45);
-  const keys = [['道路', planColors.road], ['建築基座', planColors.building], ['綠地', planColors.green], ['水域', planColors.water]];
-  for (const [i, [name, colour]] of keys.entries()) {
-    ctx.fillStyle = colour;
-    ctx.fillRect(727, 266 + i * 48, 21, 14);
-    label(ctx, name, 763, 281 + i * 48, 29, '#e3edf3');
+  drawNorth(ctx, 865, 151, 33);
+  for (const [i, item] of landUses.entries()) {
+    ctx.fillStyle = item.colour;
+    ctx.fillRect(725, 190 + i * 40, 18, 14);
+    label(ctx, local(item.zh, item.en), 756, 204 + i * 40, local(26, 22), '#e3edf3', 500, 171);
   }
-  label(ctx, '第 3 組布局示意', 42, 530, 23, '#a8d0dd');
+  label(ctx, local('第 3 組布局示意', 'Group 3 site plan'), 42, 530, 23, '#a8d0dd');
 }
 
 export function steamBoard(ctx) {
   frame(ctx, 960, 560);
   label(ctx, 'STEAM', 40, 68, 40, '#98d9ee', 800);
-  label(ctx, '平面、立面同模型', 40, 121, 41, '#ecf6f9', 760);
+  label(ctx, local('平面、立面同模型', 'Plan, Elevation and Model'), 40, 121, 41, '#ecf6f9', 760);
   ctx.save();
   ctx.translate(41, 175);
   drawPlan(ctx, exhibits[1], 250, 159);
@@ -160,14 +175,14 @@ export function steamBoard(ctx) {
   path(ctx, [[179, 27], [208, 13], [208, 101], [179, 117]], 'fill');
   ctx.restore();
   for (const [title, copy, x] of [
-    ['平面', '規劃道路同建築分佈', 40],
-    ['立面', '比較高度、比例同外形', 355],
-    ['模型', '用 3D 打印組成街區', 655],
+    [local('平面', 'Plan'), local('規劃道路同建築分佈', 'Lay out roads and buildings'), 40],
+    [local('立面', 'Elevation'), local('比較高度、比例同外形', 'Compare height and form'), 355],
+    [local('模型', 'Model'), local('用 3D 打印組成街區', 'Build the 3D-printed model'), 655],
   ]) {
     label(ctx, title, x, 408, 34, '#eef5f8', 750);
-    label(ctx, copy, x, 453, 23, '#bbd3df');
+    label(ctx, copy, x, 453, 23, '#bbd3df', 500, 267);
   }
-  label(ctx, '圖示用於比較布局同體量', 42, 530, 23, '#a8d0dd');
+  label(ctx, local('圖示用於比較布局同體量', 'The diagrams compare layout and building massing.'), 42, 530, 23, '#a8d0dd');
 }
 
 export function floorCompass(ctx) {
@@ -188,14 +203,14 @@ export function floorCompass(ctx) {
   path(ctx, [[192, 96], [164, 236], [192, 221], [220, 236]], 'fill');
   ctx.textAlign = 'center';
   label(ctx, 'N', 192, 78, 33, '#d4edf5', 800);
-  label(ctx, '北', 192, 297, 27, '#aeccdb', 700);
+  label(ctx, local('北', 'North'), 192, 297, 27, '#aeccdb', 700);
   ctx.textAlign = 'start';
 }
 
 export function comparisonBoard(ctx) {
   frame(ctx, 960, 560);
-  label(ctx, '四組布局比較', 43, 73, 46, '#ebf5f9', 800);
-  label(ctx, '道路、建築基座、綠地同水域', 45, 111, 24, '#b4d8e6');
+  label(ctx, local('四組布局比較', 'Comparing the Four Site Plans'), 43, 73, 46, '#ebf5f9', 800);
+  label(ctx, local('道路同各色地皮用途', 'Roads and land-use colours'), 45, 111, 24, '#b4d8e6');
   for (const [i, exhibit] of exhibits.slice(0, 4).entries()) {
     const x = 43 + (i % 2) * 443;
     const y = 134 + Math.floor(i / 2) * 197;
@@ -203,20 +218,20 @@ export function comparisonBoard(ctx) {
     ctx.translate(x, y);
     drawPlan(ctx, exhibit, 390, 149);
     ctx.restore();
-    label(ctx, groupLabel(exhibit), x, y + 177, 25, '#d9ecf3', 700);
+    label(ctx, tableGroup(exhibit), x, y + 177, 25, '#d9ecf3', 700, 390);
   }
 }
 
 export function heightsBoard(ctx) {
   frame(ctx, 960, 560);
-  label(ctx, '建築高度比較', 43, 73, 46, '#ebf5f9', 800);
-  label(ctx, '相對高度按作品相重建', 45, 111, 24, '#b4d8e6');
+  label(ctx, local('建築高度比較', 'Comparing Building Heights'), 43, 73, 46, '#ebf5f9', 800);
+  label(ctx, local('相對高度按作品相重建', 'Relative heights are estimated from photos of the models.'), 45, 111, 24, '#b4d8e6');
   const highest = Math.max(...exhibits.flatMap(item => item.buildings.map(building => building[5])));
   for (const [i, exhibit] of exhibits.slice(0, 4).entries()) {
     const x = 46 + i * 223;
     const base = 469;
     const spacing = Math.min(31, 169 / exhibit.buildings.length);
-    label(ctx, groupLabel(exhibit), x, 509, 24, '#d9ecf3', 700);
+    label(ctx, tableGroup(exhibit), x, 509, 24, '#d9ecf3', 700, 173);
     ctx.strokeStyle = '#6faec2';
     ctx.lineWidth = 2;
     path(ctx, [[x, base], [x + 173, base]], 'stroke');
@@ -236,6 +251,6 @@ export function tableLabel(ctx, exhibit) {
   ctx.fillRect(0, 0, 768, 256);
   ctx.fillStyle = exhibit.accent;
   ctx.fillRect(0, 0, 18, 256);
-  label(ctx, groupLabel(exhibit), 43, 115, 68, '#ecf6fa', 800);
-  label(ctx, exhibit.title, 44, 190, 37, '#b3dce8', 580);
+  label(ctx, tableGroup(exhibit), 43, 115, 68, '#ecf6fa', 800, 684);
+  label(ctx, local(exhibit.title, exhibit.titleEn), 44, 190, 37, '#b3dce8', 580, 683);
 }

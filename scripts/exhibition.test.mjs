@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { exhibits, SIZE, photo, world } from '../public/src/exhibits.js';
+import { exhibits, landUses, SIZE, photo, world } from '../public/src/exhibits.js';
 import { move, passable } from '../public/src/navigation.js';
 import { alongRoad, nearestRoad, roadPaths } from '../public/src/road-network.js';
 
@@ -75,5 +75,15 @@ test('each street uses the exhibit roads and supplies a legal driving entry', ()
         assert.ok(Number.isFinite(route.yaw));
       }
     }
+  }
+});
+
+test('the course land-use key has eight distinct categories and marks only sourced plot uses', () => {
+  assert.deepEqual(landUses.map(use => use.id), ['residential', 'commercial', 'school', 'mall', 'other', 'green', 'square', 'footpath']);
+  assert.equal(new Set(landUses.map(use => use.colour)).size, landUses.length);
+  for (const item of exhibits) {
+    assert.equal(item.plotUses.length, item.plots.length, item.id);
+    for (const use of item.plotUses) assert.ok(use === null || landUses.some(entry => entry.id === use), item.id);
+    assert.ok(item.titleEn && item.summaryEn && item.altEn, item.id);
   }
 });

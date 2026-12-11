@@ -77,10 +77,10 @@ export function createViewer(viewport, events) {
       }
       const x = THREE.MathUtils.clamp(pose.x + backwardsX * offset, -state.bounds.x, state.bounds.x);
       const z = THREE.MathUtils.clamp(pose.z + backwardsZ * offset, -state.bounds.z, state.bounds.z);
-      camera.position.set(x, floor + (driving ? 2.68 : 2.45) + offset * .27, z);
+      camera.position.set(x, floor + (driving ? 2.68 : inStreet ? 2.45 : 2.68) + offset * .27, z);
       camera.lookAt(pose.x - backwardsX * 1.8, floor + 1.43 + pose.pitch * 2.2, pose.z - backwardsZ * 1.8);
     } else if (!overview) {
-      camera.position.set(pose.x, EYE_HEIGHT, pose.z);
+      camera.position.set(pose.x, EYE_HEIGHT + (inStreet ? 0 : .29), pose.z);
       camera.rotation.set(pose.pitch, -pose.yaw, 0, 'YXZ');
     } else {
       const { width, depth, x, z } = state.frame;
