@@ -5,7 +5,7 @@ export const SIZE = { width: 132, depth: 70 };
 
 export const exhibits = [
   {
-    id: '2d-1', className: '2D', group: 1, title: '街角天際線', accent: '#c64362',
+    id: '2d-1', className: '2D', group: 1, title: '街角天際線', accent: '#c64362', photoCount: 3,
     summary: '粉紅高塔、白色雙塔同紅色尖頂，沿住街道排出高低錯落嘅天際線。',
     alt: '桌上模型可見粉紅色細長高塔、白色雙塔同紅色尖頂建築。',
     buildings: [
@@ -24,10 +24,10 @@ export const exhibits = [
       [6.5, [[7, 56], [57, 56], [61, 54]]], [6.3, [[35, 53], [35, 92]]],
       [6.8, [[60, 93], [72, 93], [80, 72], [91, 48], [98, 21]]],
     ],
-    crossings: [[28, 56, 'x'], [61, 58, 'z'], [78, 75, 'z']], start: [16, 92, 0.16],
+    crossings: [[28, 56, 'x'], [61, 58, 'z'], [78, 75, 'z']], start: [34, 92, 0.78],
   },
   {
-    id: '2d-2', className: '2D', group: 2, title: '色彩街坊', accent: '#c8762c',
+    id: '2d-2', className: '2D', group: 2, title: '色彩街坊', accent: '#c8762c', photoCount: 5,
     summary: '粉紅大樓、白塔同藍色低座散佈喺唔同色塊上，街區東面留有三角形綠地。',
     alt: '粉紅色方形大樓與白塔立於不同顏色嘅地塊，前方有藍色低座。',
     buildings: [
@@ -50,7 +50,7 @@ export const exhibits = [
     crossings: [[33, 24, 'z'], [38, 91, 'x']], start: [33, 84, 0],
   },
   {
-    id: '2d-3', className: '2D', group: 3, title: '大樹下嘅社區', accent: '#53864c',
+    id: '2d-3', className: '2D', group: 3, title: '大樹下嘅社區', accent: '#53864c', photoCount: 4,
     summary: '大樹立喺街區中央，紅藍樓群同粉紅建築圍住佢，白色橋形構件橫過通道。',
     alt: '中央大樹旁邊有紅藍高樓、粉紅建築、白色橋形構件同大片綠地。',
     buildings: [
@@ -73,7 +73,7 @@ export const exhibits = [
     crossings: [[25, 91, 'x'], [71, 69, 'z']], start: [38, 88, -0.2],
   },
   {
-    id: '2d-4', className: '2D', group: 4, title: '綠帶之間', accent: '#416da4',
+    id: '2d-4', className: '2D', group: 4, title: '綠帶之間', accent: '#416da4', photoCount: 7,
     summary: '藍色同深色樓群沿街分佈，綠帶穿過模型中央，串連幾塊開放空間。',
     alt: '藍色同黑色高樓分佈於草地同彎折道路兩側，左方有藍色色帶。',
     buildings: [
@@ -102,8 +102,9 @@ export function world(x, y) {
   return [(x / 100 - 0.5) * SIZE.width, (y / 100 - 0.5) * SIZE.depth];
 }
 
-export function photo(exhibit, view = 'model') {
-  return `./photos/${exhibit.id}-${view}.webp`;
+export function photo(exhibit, view = 'model', angle = 1) {
+  const suffix = view === 'model' && angle > 1 ? `-${angle}` : '';
+  return `./photos/${exhibit.id}-${view}${suffix}.webp`;
 }
 
 export function groupLabel(exhibit) {

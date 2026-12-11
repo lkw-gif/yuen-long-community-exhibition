@@ -38,6 +38,8 @@
             </div>
             <div class="stage-actions" aria-label="視角設定">
               <button id="walk-view" type="button" aria-pressed="true">步行</button>
+              <button id="follow-view" type="button" aria-pressed="false" aria-label="跟隨角色" title="第三人稱步行">跟隨</button>
+              <button id="drive-view" type="button" aria-pressed="false" hidden>駕車</button>
               <button id="overview" type="button" aria-pressed="false">俯瞰</button>
               <button id="reset" type="button" class="reset" aria-label="返回起點" title="返回起點"><span aria-hidden="true">↺</span><span class="reset-label">起點</span></button>
             </div>
@@ -53,6 +55,7 @@
             <div class="scene-links" id="scene-links" hidden>
               <button class="floating-button" id="return-hall" type="button" hidden>返回展枱</button>
               <button class="floating-button" id="current-photos" type="button" hidden>作品相片</button>
+              <button class="floating-button" id="traffic-toggle" type="button" aria-pressed="true" hidden>街道動態</button>
             </div>
             <div id="touch-controls" class="drive-pad" aria-label="步行方向" hidden>
               <button type="button" data-drive="forward" aria-label="向前">▲</button>
@@ -95,6 +98,11 @@
         <button id="plan-image" aria-pressed="false" type="button">平面布局</button>
       </div>
       <figure><img id="exhibit-image" alt=""></figure>
+      <div class="photo-navigation" id="photo-navigation" hidden>
+        <button id="previous-photo" type="button">上一張</button>
+        <span id="photo-position" aria-live="polite"></span>
+        <button id="next-photo" type="button">下一張</button>
+      </div>
       <p id="exhibit-summary" class="exhibit-summary"></p>
       <div class="dialog-actions">
         <span id="photo-source">2D 班學生作品</span>
@@ -112,6 +120,9 @@
         <div><dt>轉向</dt><dd>用滑鼠或手指拖曳畫面。用鍵盤時，可先用 Tab 揀中場景，再用 Q 同 E 轉向。</dd></div>
         <div><dt>睇作品</dt><dd>撳展枱、展牌或目錄。想行入街區，就撳「走入社區」。</dd></div>
         <div><dt>轉視角</dt><dd>用「俯瞰」睇全景，「步行」返到行人高度。</dd></div>
+        <div><dt>跟隨角色</dt><dd>用「跟隨」喺角色背後望住佢行，操作同步行一樣。</dd></div>
+        <div><dt>駕駛私家車</dt><dd>入到社區後撳「駕車」。用 W／S 或上下方向掣控車，A／D 或左右掣轉軚。撳「步行」落車。</dd></div>
+        <div><dt>街道動態</dt><dd>每組社區都有行人、私家車同小巴。撳「街道動態」可暫停，方便睇清楚設計。</dd></div>
       </dl>
     </dialog>
     <div class="sr-only" id="announcer" aria-live="polite"></div>

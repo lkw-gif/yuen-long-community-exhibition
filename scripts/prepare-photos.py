@@ -1,19 +1,21 @@
-"""Prepare exhibition crops from the five supplied photographs (Pillow / NumPy)."""
+"""Create public-safe copies of the supplied photos and the four Drive groups."""
 from pathlib import Path
 import sys
 
-import numpy as np
 from PIL import Image, ImageOps
+from pillow_heif import register_heif_opener
 
 
 SOURCE = Path(sys.argv[1])
+DRIVE = Path(sys.argv[2])
 DESTINATION = Path(__file__).resolve().parents[1] / 'public' / 'photos'
 STEM = 'WhatsApp Image 2026-12-11 at 7.47.29 PM'
-BOARDS = [
-    [(82, 145), (759, 118), (622, 390), (63, 392)],
-    [(831, 116), (1517, 61), (1544, 365), (834, 409)],
-    [(102, 829), (794, 793), (713, 1092), (74, 1130)],
-    [(934, 802), (1480, 763), (1420, 1031), (896, 1068)],
+PLANS = ['20261211_154835.jpg', 'IMG_0129.JPG', 'IMG_0858.HEIC', 'IMG_0252.JPG']
+GALLERY = [
+    [('20261211_155006.jpg', .075), ('20261211_155020.jpg', .125)],
+    [('IMG_0128.JPG', .03), ('IMG_0130.JPG', 0), ('IMG_0132.JPG', .032), ('IMG_0133.JPG', .27)],
+    [('IMG_0859.HEIC', .19), ('IMG_0861.HEIC', .145), ('IMG_0863.HEIC', 0)],
+    [('IMG_0250.JPG', .04), ('IMG_0253.JPG', .15), ('IMG_0254.JPG', 0), ('IMG_0255.JPG', .04), ('IMG_0256.JPG', 0), ('IMG_0257.JPG', 0)],
 ]
 DETAILS = [
     (4, (0, 65, 1580, 1200)),
@@ -23,20 +25,9 @@ DETAILS = [
 ]
 
 
-def open_image(suffix=''):
-    with Image.open(SOURCE / f'{STEM}{suffix}.jpeg') as image:
-        return ImageOps.exif_transpose(image).convert('RGB').resize((1600, 1200))
-
-
-def rectify(image, source):
-    width, height = 800, 430
-    target = [(0, 0), (width - 1, 0), (width - 1, height - 1), (0, height - 1)]
-    matrix, vector = [], []
-    for (x, y), (u, v) in zip(target, source):
-        matrix.extend(([x, y, 1, 0, 0, 0, -u*x, -u*y], [0, 0, 0, x, y, 1, -v*x, -v*y]))
-        vector.extend((u, v))
-    transform = np.linalg.solve(matrix, vector)
-    return image.transform((width, height), Image.Transform.PERSPECTIVE, transform, Image.Resampling.BICUBIC)
+def open_image(path):
+    with Image.open(path) as image:
+        return ImageOps.exif_transpose(image).convert('RGB')
 
 
 def save(image, name, width):
@@ -47,9 +38,18 @@ def save(image, name, width):
 
 
 DESTINATION.mkdir(parents=True, exist_ok=True)
-overview = open_image()
-for group, (corners, (suffix, crop)) in enumerate(zip(BOARDS, DETAILS), 1):
-    save(rectify(overview, corners), f'2d-{group}-plan', 800)
-    detail = open_image(f' ({suffix})').crop(crop)
+register_heif_opener()
+for group, ((suffix, crop), top_view, angles) in enumerate(zip(DETAILS, PLANS, GALLERY), 1):
+    source_group = DRIVE / str(group)
+    plan = open_image(source_group / top_view)
+    if group == 3:
+        plan = plan.transpose(Image.Transpose.ROTATE_90)
+    save(plan, f'2d-{group}-plan', 1500)
+    detail = open_image(SOURCE / f'{STEM} ({suffix}).jpeg').crop(crop)
     save(detail.copy(), f'2d-{group}-thumb', 400)
     save(detail, f'2d-{group}-model', 1280)
+    for angle, (name, trim) in enumerate(angles, 2):
+        image = open_image(source_group / name)
+        if trim:
+            image = image.crop((0, round(image.height * trim), image.width, image.height))
+        save(image, f'2d-{group}-model-{angle}', 1280)

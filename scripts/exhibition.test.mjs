@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { exhibits, SIZE, photo, world } from '../public/src/exhibits.js';
 import { move, passable } from '../public/src/navigation.js';
+import { alongRoad, nearestRoad, roadPaths } from '../public/src/road-network.js';
 
 const bounds = { x: SIZE.width / 2 - .4, z: SIZE.depth / 2 - .4 };
 const toBlock = ([, x, z, width, depth]) => {
@@ -45,15 +46,33 @@ test('walking is frame-rate independent, diagonal movement is normalized and obs
 
 test('all public image variants are local WebP files without EXIF or XMP chunks', async () => {
   for (const item of exhibits) {
-    for (const view of ['model', 'plan', 'thumb']) {
-      const image = await readFile(new URL(`../public/${photo(item, view)}`, import.meta.url));
+    const files = ['plan', 'thumb'].map(view => photo(item, view));
+    for (let i = 1; i <= item.photoCount; i += 1) files.push(photo(item, 'model', i));
+    for (const file of files) {
+      const image = await readFile(new URL(`../public/${file}`, import.meta.url));
       assert.equal(image.toString('ascii', 0, 4), 'RIFF');
       assert.equal(image.toString('ascii', 8, 12), 'WEBP');
       for (let offset = 12; offset < image.length;) {
         const chunk = image.toString('ascii', offset, offset + 4);
-        assert.ok(!['EXIF', 'XMP '].includes(chunk), `${item.id} ${view}`);
+        assert.ok(!['EXIF', 'XMP '].includes(chunk), file);
         const length = image.readUInt32LE(offset + 4);
         offset += length + (length % 2) + 8;
+      }
+    }
+  }
+});
+
+test('each street uses the exhibit roads and supplies a legal driving entry', () => {
+  for (const item of exhibits) {
+    const paths = roadPaths(item);
+    const origin = nearestRoad(paths, ...world(...item.start));
+    assert.ok(origin.distance < 10, item.id);
+    assert.ok(passable(bounds, item.buildings.map(toBlock), origin.x, origin.z, .91), item.id);
+    for (const path of paths) {
+      for (let distance = 0; distance <= path.length * 2; distance += 2.5) {
+        const route = alongRoad(path, distance, path.width * .22);
+        assert.ok(nearestRoad(paths, route.x, route.z).distance <= path.width * .22 + .01, item.id);
+        assert.ok(Number.isFinite(route.yaw));
       }
     }
   }
