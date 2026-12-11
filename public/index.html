@@ -30,7 +30,7 @@
       </section>
 
       <div class="exhibition">
-        <section class="stage" aria-labelledby="scene-title">
+        <section class="stage" id="stage" data-scene="hall" aria-labelledby="scene-title">
           <div class="stage-head">
             <div class="scene-name">
               <span class="location-icon" aria-hidden="true"></span>
@@ -41,8 +41,16 @@
               <button id="follow-view" type="button" aria-pressed="false" aria-label="跟隨角色" title="第三人稱步行">跟隨</button>
               <button id="drive-view" type="button" aria-pressed="false" hidden>駕車</button>
               <button id="overview" type="button" aria-pressed="false">俯瞰</button>
+              <button id="analysis-view" type="button" aria-pressed="false" aria-controls="analysis-legend">分析圖</button>
               <button id="reset" type="button" class="reset" aria-label="返回起點" title="返回起點"><span aria-hidden="true">↺</span><span class="reset-label">起點</span></button>
             </div>
+          </div>
+          <div class="analysis-legend" id="analysis-legend" hidden>
+            <span>布局示意</span>
+            <span><i class="road-key" aria-hidden="true"></i>道路</span>
+            <span><i class="building-key" aria-hidden="true"></i>建築基座</span>
+            <span><i class="green-key" aria-hidden="true"></i>綠地</span>
+            <span><i class="water-key" aria-hidden="true"></i>水域</span>
           </div>
           <div class="viewport" id="viewport" aria-label="互動 3D 場景" tabindex="0" aria-describedby="controls-text">
             <div id="loading" class="viewport-message" role="status"><span class="busy" aria-hidden="true"></span> 正在準備展館</div>
@@ -120,6 +128,7 @@
         <div><dt>轉向</dt><dd>用滑鼠或手指拖曳畫面。用鍵盤時，可先用 Tab 揀中場景，再用 Q 同 E 轉向。</dd></div>
         <div><dt>睇作品</dt><dd>撳展枱、展牌或目錄。想行入街區，就撳「走入社區」。</dd></div>
         <div><dt>轉視角</dt><dd>用「俯瞰」睇全景，「步行」返到行人高度。</dd></div>
+        <div><dt>比較設計</dt><dd>喺展館撳「分析圖」，用同一套圖例比較四組嘅道路、建築基座、綠地同水域。</dd></div>
         <div><dt>跟隨角色</dt><dd>用「跟隨」喺角色背後望住佢行，操作同步行一樣。</dd></div>
         <div><dt>駕駛私家車</dt><dd>入到社區後撳「駕車」。用 W／S 或上下方向掣控車，A／D 或左右掣轉軚。撳「步行」落車。</dd></div>
         <div><dt>街道動態</dt><dd>每組社區都有行人、私家車同小巴。撳「街道動態」可暫停，方便睇清楚設計。</dd></div>

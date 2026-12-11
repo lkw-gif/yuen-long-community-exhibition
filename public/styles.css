@@ -46,6 +46,28 @@ main { max-width: 1540px; margin: auto; padding: 0 clamp(1rem, 4.9vw, 4.8rem); }
 
 .exhibition { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16.7rem, 21.4rem); gap: 1.25rem; align-items: start; }
 .stage, .catalogue { border: 1px solid var(--line); background: var(--card); border-radius: 7px; min-width: 0; }
+.stage { container-type: inline-size; }
+.stage[data-scene="hall"] { color: #ebf3f7; background: #162b3b; border-color: #345064; }
+.stage[data-scene="hall"] .stage-head { border-bottom: 1px solid #577589; }
+.stage[data-scene="hall"] .location-icon { border-color: #80cfdf; }
+.stage[data-scene="hall"] .location-icon::after { background: #80cfdf; }
+.stage[data-scene="hall"] .stage-actions button[aria-pressed="true"] { color: #102a37; background: #b7dfe9; }
+.stage[data-scene="hall"] .stage-actions button:hover:not([aria-pressed="true"]) { background: #355265; color: #f3f7fa; }
+.stage[data-scene="hall"] .stage-actions .reset { border-color: #698292; }
+.stage[data-scene="hall"] .stage-foot { color: #d3e4ef; border-top: 1px solid #577589; }
+.stage[data-scene="hall"] .orientation { background: #132b43ed; color: #e3f4fc; border: 1px solid #85abbd; }
+.stage[data-scene="hall"] .orientation span + span { color: #92d9ef; }
+.stage[data-scene="hall"] .viewport { background: #18364b; }
+.stage[data-scene="hall"] #loading { color: #d2edf4; }
+.stage[data-scene="hall"] :focus-visible { outline-color: #8bd9f2; }
+.analysis-legend { display: flex; align-items: center; gap: .4rem .78rem; flex-wrap: wrap; padding: .48rem .85rem; color: #e1edf4; background: #244156; font-size: .84rem; }
+.analysis-legend > span { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.analysis-legend > span:first-child { color: #c5e4ed; font-weight: 750; }
+.analysis-legend i { width: .63rem; height: .63rem; border-radius: 2px; }
+.road-key { background: #e0edf4; }
+.building-key { background: #e8ad75; }
+.green-key { background: #8fbd8e; }
+.water-key { background: #56bfdc; }
 .stage-head, .catalogue-head { display: flex; align-items: center; justify-content: space-between; gap: .35rem; min-height: 3.6rem; padding: .48rem .85rem; }
 .scene-name { display: flex; align-items: center; gap: .52rem; min-width: 0; }
 .scene-name h2 { font-size: clamp(.9rem, 1.25vw, 1.05rem); min-width: 0; }
@@ -158,6 +180,11 @@ figure img { width: 100%; height: min(44vh, 24.5rem); object-fit: contain; }
   .exhibit { grid-template-columns: 1fr; }
   .exhibit img { height: 4.8rem; }
   .card-text { padding: .1rem; }
+}
+@container (max-width: 31rem) {
+  .stage[data-scene="hall"] .stage-head { flex-wrap: wrap; }
+  .stage[data-scene="hall"] .scene-name { padding-block: .23rem; }
+  .stage[data-scene="hall"] .stage-actions { margin-inline-start: auto; }
 }
 @media (pointer: coarse) {
   .stage-actions button, .text-button, .floating-button { min-height: 2.6rem; }

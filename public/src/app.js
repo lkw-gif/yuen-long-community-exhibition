@@ -14,6 +14,7 @@ let selection = -1;
 let near = -1;
 let available = false;
 let view = 'walk';
+let analysis = false;
 let animateStreet = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let returnTarget;
 let imageView = 'model';
@@ -57,16 +58,21 @@ function update() {
   const active = exhibits[street];
   const overhead = view === 'overview';
   get('catalogue-title').nextElementSibling.textContent = `${exhibits.length} 組`;
+  get('stage').dataset.scene = active ? 'street' : 'hall';
   get('scene-title').textContent = active ? `${groupLabel(active)}｜${active.title}` : '2D 虛擬展館';
   get('orientation').hidden = !available;
   get('scene-links').hidden = !active || !available;
   get('return-hall').hidden = !active;
   get('current-photos').hidden = !active;
   get('drive-view').hidden = !active;
+  get('analysis-view').hidden = !!active;
+  get('analysis-view').disabled = !available;
+  get('analysis-view').setAttribute('aria-pressed', String(analysis));
+  get('analysis-legend').hidden = !available || !!active || !analysis;
   get('traffic-toggle').hidden = !active;
   get('traffic-toggle').setAttribute('aria-pressed', String(animateStreet));
   get('touch-controls').hidden = !available || overhead || !touch.matches;
-  get('scene-mode').textContent = !available ? '相片參觀' : view === 'drive' ? '街道駕駛' : active ? '社區街景' : '展館';
+  get('scene-mode').textContent = !available ? '相片參觀' : view === 'drive' ? '街道駕駛' : active ? '社區街景' : analysis ? '地理分析' : '展館';
   get('enter-street').disabled = !available;
   get('enter-street').textContent = active && street === selection ? '繼續參觀' : '走入社區';
   if (!available) controlsText.textContent = '作品相及平面布局';
@@ -151,6 +157,7 @@ async function init() {
     });
     available = true;
     viewer.setTraffic(animateStreet);
+    viewer.setAnalysis(analysis);
     viewport.dataset.ready = 'true';
     get('loading').hidden = true;
     update();
@@ -194,6 +201,13 @@ for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['dr
     viewport.focus({ preventScroll: true });
   });
 }
+get('analysis-view').addEventListener('click', () => {
+  analysis = !analysis;
+  viewer.setAnalysis(analysis);
+  if (analysis) setView('overview');
+  else update();
+  announce(analysis ? '展枱已顯示道路、建築基座、綠地同水域' : '展枱已顯示立體模型');
+});
 get('traffic-toggle').addEventListener('click', () => {
   animateStreet = !animateStreet;
   viewer.setTraffic(animateStreet);

@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { SIZE, exhibits, groupLabel, world } from './exhibits.js';
+import { SIZE, exhibits, world } from './exhibits.js';
+import { comparisonBoard, drawPlan, floorCompass, geographyBoard, heightsBoard, steamBoard, studioTitle, tableLabel } from './hall-graphics.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYLINDER = new THREE.CylinderGeometry(1, 1, 1, 12);
@@ -446,116 +447,143 @@ export function makeDistrict(exhibit, detail, mat = palette()) {
   return { group, blockers };
 }
 
-function sign(group, x, y, z, width, height, theme, label, subtitle, variant = 'wall') {
-  const texture = canvasTexture(768, 256, ctx => {
-    ctx.fillStyle = theme;
-    ctx.fillRect(0, 0, 768, 256);
-    ctx.fillStyle = '#e7c596';
-    ctx.fillRect(33, 32, 62, 6);
-    ctx.fillStyle = '#fff9ed';
-    ctx.font = `bold ${variant === 'wall' ? 62 : 69}px "Microsoft JhengHei", "PingFang TC", sans-serif`;
-    ctx.fillText(label, 33, 123, 690);
-    ctx.fillStyle = '#e3dfc9';
-    ctx.font = '34px "Microsoft JhengHei", "PingFang TC", sans-serif';
-    ctx.fillText(subtitle, 36, 190, 690);
-  });
-  return mesh(group, PLANE, new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }), x, y, z, width, height, 1);
-}
-
-function wood() {
-  const texture = canvasTexture(512, 256, ctx => {
-    ctx.fillStyle = '#ba8557';
-    ctx.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 190; i += 1) {
-      const y = (i * 37.19) % 256;
-      ctx.strokeStyle = i % 4 === 0 ? '#75472535' : '#ffe4ad35';
-      ctx.lineWidth = i % 7 === 0 ? 1.7 : .58;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.bezierCurveTo(150, y - 4 * Math.sin(i), 365, y + 5 * Math.cos(i), 512, y);
-      ctx.stroke();
-    }
-  });
-  return new THREE.MeshStandardMaterial({ map: texture, roughness: .72 });
+function graphic(group, x, y, z, width, height, pixelsWide, pixelsHigh, paint, transparent = false) {
+  const map = canvasTexture(pixelsWide, pixelsHigh, paint);
+  const material = new THREE.MeshBasicMaterial({ map, transparent, toneMapped: false, depthWrite: !transparent });
+  return mesh(group, PLANE, material, x, y, z, width, height, 1);
 }
 
 export function makeHall() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#d7dfdb');
+  scene.background = new THREE.Color('#0a1928');
   const mat = palette();
-  light(scene, false);
-  const cream = mat('#e4ddcd');
-  const warm = mat('#d6d1c0');
-  const green = mat('#23413c');
-  const tabletop = wood();
+  scene.add(new THREE.HemisphereLight('#e2f1ff', '#838b98', 2.35));
+  const key = new THREE.DirectionalLight('#e4f3ff', 2.7);
+  key.position.set(-11, 18, 11);
+  const fill = new THREE.DirectionalLight('#fdebd7', .95);
+  fill.position.set(4, 11, -8);
+  scene.add(key, fill);
+
+  const floor = mat('#273d4e');
+  const wall = mat('#192d3d');
+  const panel = mat('#294457');
+  const beam = mat('#122534', .48);
+  const white = mat('#dce7eb', .49);
+  const trim = mat('#84a5b5', .38);
+  const glow = new THREE.MeshBasicMaterial({ color: '#88dbf4', toneMapped: false });
+  const whiteGlow = new THREE.MeshBasicMaterial({ color: '#dcecf0', toneMapped: false });
   const rows = Math.ceil(exhibits.length / 2);
   const roomW = 28;
   const roomD = 12 + rows * 9;
   const wallZ = -roomD / 2;
-  box(scene, warm, 0, -.15, 0, roomW, .3, roomD);
+
+  box(scene, floor, 0, -.165, 0, roomW, .33, roomD);
   for (let row = 0; row < Math.ceil(roomD / 2); row += 1) {
     for (let col = 0; col < Math.ceil(roomW / 3); col += 1) {
       const tileWidth = roomW / Math.ceil(roomW / 3);
       const tileDepth = roomD / Math.ceil(roomD / 2);
-      const value = ['#dcd5c5', '#d1cabe', '#d8d0c1', '#d6cfbf'][(col * 3 + row) % 4];
-      box(scene, mat(value), (col + .5) * tileWidth - roomW / 2, -.025, (row + .5) * tileDepth - roomD / 2, tileWidth - .024, .052, tileDepth - .022);
+      const value = ['#324959', '#344a5a', '#374e5f', '#344c5d'][(col * 3 + row) % 4];
+      box(scene, mat(value), (col + .5) * tileWidth - roomW / 2, -.024, (row + .5) * tileDepth - roomD / 2, tileWidth - .038, .058, tileDepth - .038);
     }
   }
-  box(scene, cream, 0, 2.65, wallZ, roomW, 5.3, .3);
-  box(scene, cream, roomW / 2, 2.65, 0, .3, 5.3, roomD);
-  box(scene, cream, 0, 2.65, -wallZ, roomW, 5.3, .3);
-  box(scene, cream, -roomW / 2, .55, 0, .28, 1.1, roomD);
-  box(scene, cream, -roomW / 2, 4.91, 0, .28, .78, roomD);
-  const windowMaterial = new THREE.MeshBasicMaterial({ color: '#d9e9e9' });
-  box(scene, windowMaterial, -roomW / 2 - .16, 2.82, 0, .08, 3.5, roomD);
-  for (let z = wallZ + 1.5; z < -wallZ; z += 3.5) {
-    box(scene, green, -roomW / 2, 2.82, z, .15, 3.5, .095);
-    box(scene, mat('#c3c4b0'), -roomW / 2 + .82, .008, z, 1.65, .008, .045);
+  for (const x of [-1.62, 1.62]) {
+    box(scene, mat('#77a3b4'), x, .009, 0, .034, .01, roomD - 2.1);
+    for (const z of [wallZ + 2.6, 0, -wallZ - 2.6]) box(scene, glow, x, .016, z, .065, .014, 1.12);
   }
-  box(scene, green, -roomW / 2, 2.2, 0, .12, .06, roomD);
-  box(scene, green, 0, .23, wallZ + .15, roomW, .46, .08);
+  const compass = graphic(scene, 0, .027, 1.14, 3.5, 3.5, 384, 384, floorCompass, true);
+  compass.rotation.x = -Math.PI / 2;
+
+  box(scene, wall, 0, 2.7, wallZ, roomW, 5.4, .28);
+  box(scene, wall, roomW / 2, 2.7, 0, .27, 5.4, roomD);
+  box(scene, wall, 0, 2.7, -wallZ, roomW, 5.4, .28);
+  box(scene, beam, -roomW / 2, .41, 0, .28, .82, roomD);
+  box(scene, beam, -roomW / 2, 5.06, 0, .28, .70, roomD);
+  const glazing = new THREE.MeshBasicMaterial({ color: '#4f768e', toneMapped: false });
+  box(scene, glazing, -roomW / 2 - .16, 2.76, 0, .08, 3.98, roomD);
+  for (let z = wallZ + 1.35; z < -wallZ; z += 3.42) {
+    box(scene, beam, -roomW / 2, 2.76, z, .2, 4.02, .16);
+    box(scene, trim, -roomW / 2 + .135, 2.76, z, .048, 3.91, .045);
+    box(scene, panel, roomW / 2 - .13, 2.73, z, .16, 5.34, 2.92);
+  }
+  for (const y of [.89, 2.22, 4.68]) box(scene, beam, -roomW / 2, y, 0, .19, .073, roomD);
+  for (const x of [-13.5, 13.5]) {
+    box(scene, beam, x, .24, .0, .27, .46, roomD - .18);
+    box(scene, glow, x, .16, 0, .034, .045, roomD - .66);
+  }
+
+  const screens = [
+    { x: 0, y: 2.96, w: 10.8, h: 3.72, pixels: [1280, 440], draw: studioTitle },
+    { x: -9.06, y: 2.96, w: 6.20, h: 3.62, pixels: [960, 560], draw: geographyBoard },
+    { x: 9.06, y: 2.96, w: 6.20, h: 3.62, pixels: [960, 560], draw: steamBoard },
+  ];
+  for (const screen of screens) {
+    const { x, y, w, h, pixels, draw } = screen;
+    box(scene, trim, x, y, wallZ + .22, w + .16, h + .14, .068);
+    box(scene, beam, x, y, wallZ + .27, w + .067, h + .061, .06);
+    graphic(scene, x, y, wallZ + .308, w, h, ...pixels, draw);
+    box(scene, glow, x, y - h / 2 - .26, wallZ + .20, w * .81, .032, .043);
+  }
+  const planWall = graphic(scene, 13.69, 2.55, 2.8, 6.76, 3.95, 960, 560, comparisonBoard);
+  planWall.rotation.y = -Math.PI / 2;
+  const modelWall = graphic(scene, 13.69, 2.55, -6.80, 6.76, 3.95, 960, 560, heightsBoard);
+  modelWall.rotation.y = -Math.PI / 2;
+
   const ceiling = new THREE.Group();
-  box(ceiling, new THREE.MeshBasicMaterial({ color: '#d9d1bd' }), 0, 5.33, 0, roomW, .24, roomD);
-  for (let z = wallZ + 3; z < -wallZ; z += 5) {
-    box(ceiling, new THREE.MeshBasicMaterial({ color: '#e0d8c3' }), 0, 5.13, z, roomW, .26, .36);
-    box(ceiling, new THREE.MeshBasicMaterial({ color: '#fff4d7' }), 0, 4.98, z, roomW * .58, .05, .12);
+  box(ceiling, new THREE.MeshBasicMaterial({ color: '#2b3f50' }), 0, 5.53, 0, roomW, .24, roomD);
+  const ceilingMetal = new THREE.MeshBasicMaterial({ color: '#4d6475', toneMapped: false });
+  for (let z = wallZ + 2; z < -wallZ; z += 4.7) {
+    box(ceiling, ceilingMetal, 0, 5.28, z, roomW, .28, .23);
+    box(ceiling, whiteGlow, 0, 5.126, z, roomW * .81, .042, .074);
   }
-  box(scene, green, 0, 2.86, wallZ + .29, 11.8, 3.77, .11);
-  sign(scene, 0, 2.86, wallZ + .35, 10.5, 3.5, '#25423d', '元朗社區設計', '2D 班　・　虛擬展覽');
-  for (const x of [-11, 11]) {
-    const planterZ = wallZ + 1.3;
-    mesh(scene, CYLINDER, mat('#a97b5c'), x, .38, planterZ, .77, .76, .77);
-    tree(scene, mat, x, planterZ, .63, x > 0 ? 1 : 0);
+  for (const x of [-5.16, 5.16]) {
+    box(ceiling, ceilingMetal, x, 4.93, 0, .30, .16, roomD - 3.2);
+    box(ceiling, whiteGlow, x, 4.835, 0, .105, .045, roomD - 3.44);
   }
+
   const tables = exhibits.map((exhibit, index) => {
     const x = (index % 2 ? 1 : -1) * 5.16;
     const z = (rows - 1) * 4.5 - .5 - Math.floor(index / 2) * 9;
-    const w = 5.92;
-    const d = 3.65;
-    box(scene, mat('#b1a38c'), x, .006, z, w + .57, .009, d + .57);
-    box(scene, mat('#624a38'), x, .85, z, w - .28, .19, d - .27);
-    for (const dx of [-1, 1]) {
-      for (const dz of [-1, 1]) box(scene, mat('#544334'), x + dx * (w / 2 - .34), .43, z + dz * (d / 2 - .3), .22, .86, .22);
+    const w = 6.12;
+    const d = 3.82;
+    const edgeLight = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(exhibit.accent).lerp(new THREE.Color('#dbedff'), .26), toneMapped: false,
+    });
+    box(scene, mat('#1b2c3a'), x, .010, z, w + .70, .013, d + .64);
+    for (const side of [-1, 1]) {
+      box(scene, edgeLight, x, .021, z + side * (d / 2 + .33), w + .65, .014, .043);
+      box(scene, edgeLight, x + side * (w / 2 + .34), .019, z, .043, .013, d + .66);
     }
-    box(scene, tabletop, x, 1, z, w, .17, d);
-    box(scene, mat('#eee5d2'), x, 1.11, z - .10, 5.04, .08, 2.84);
+    box(scene, beam, x, .52, z, w - 1.12, .94, d - .83);
+    for (const dx of [-1, 1]) {
+      box(scene, trim, x + dx * (w / 2 - .43), .47, z, .16, .94, d - .66);
+    }
+    box(scene, beam, x, .94, z, w - .15, .11, d - .10);
+    box(scene, edgeLight, x, 1.005, z, w - .13, .029, d - .10);
+    box(scene, white, x, 1.064, z, w, .107, d);
+    box(scene, mat('#bac9d3'), x, 1.137, z - .183, 5.06, .044, 2.76);
+
     const { group } = makeDistrict(exhibit, false, mat);
     group.scale.setScalar(.036);
-    group.position.set(x, 1.162, z - .10);
-    scene.add(group);
-    const plaque = sign(scene, x, 1.091, z + d / 2 - .28, 1.45, .40, '#24443d', groupLabel(exhibit), exhibit.title, 'plaque');
+    group.position.set(x, 1.162, z - .183);
+    const plan = graphic(scene, x, 1.164, z - .183, 4.92, 2.61, 960, 510,
+      ctx => drawPlan(ctx, exhibit, 960, 510));
+    plan.rotation.x = -Math.PI / 2;
+    plan.visible = false;
+    const plaque = graphic(scene, x, 1.12, z + d / 2 - .284, 1.54, .438, 768, 256,
+      ctx => tableLabel(ctx, exhibit));
     plaque.rotation.x = -Math.PI / 2;
     plaque.userData.exhibit = index;
     const clickSurface = box(scene, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), x, 1.53, z, w, 1.2, d + .25);
     clickSurface.userData.exhibit = index;
-    return { x, z, halfW: w / 2, halfD: d / 2, plaque, clickSurface, index };
+    return { x, z, halfW: w / 2, halfD: d / 2, plaque, clickSurface, index, model: group, plan };
   });
   batchRepeatedMeshes(scene);
   scene.add(ceiling);
+  for (const table of tables) scene.add(table.model);
   return {
     scene, tables, ceiling, blockers: tables, bounds: { x: roomW / 2 - .32, z: roomD / 2 - .32 },
     start: { x: 0, z: roomD / 2 - 2.4, yaw: 0, pitch: -.12 },
-    frame: { x: 0, z: 0, width: roomW, depth: roomD },
+    frame: { x: 0, z: -1.35, width: roomW - 2.7, depth: roomD - 2.1 },
   };
 }
 
