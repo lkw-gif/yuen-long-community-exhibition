@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f0e6">
+    <meta name="description" content="參觀 2D 班四組同學嘅元朗社區設計。喺同一個 3D 展館睇作品，再行入每組設計嘅街區。">
+    <title>元朗社區設計｜2D 虛擬展覽</title>
+    <link rel="icon" href="./favicon.png">
+    <link rel="stylesheet" href="./styles.css">
+    <link rel="modulepreload" href="./src/exhibits.js">
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <header class="site-bar">
+      <div class="identity">
+        <span class="identity-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>基朗中學 <span class="identity-divider" aria-hidden="true"></span> 地理 × DT &amp; STEAM</span>
+      </div>
+      <button class="text-button" id="help-open" type="button">操作說明</button>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="title">
+        <div>
+          <p class="intro-kicker"><span></span> 2D 班作品展</p>
+          <h1 id="title">元朗社區設計</h1>
+        </div>
+        <p>由桌上沙盤睇四組設計，<br class="intro-break">再行入同學想像嘅元朗街區。</p>
+      </section>
+
+      <div class="exhibition">
+        <section class="stage" aria-labelledby="scene-title">
+          <div class="stage-head">
+            <div class="scene-name">
+              <span class="location-icon" aria-hidden="true"></span>
+              <h2 id="scene-title">2D 虛擬展館</h2>
+            </div>
+            <div class="stage-actions" aria-label="視角設定">
+              <button id="walk-view" type="button" aria-pressed="true">步行</button>
+              <button id="overview" type="button" aria-pressed="false">俯瞰</button>
+              <button id="reset" type="button" class="reset" aria-label="返回起點" title="返回起點"><span aria-hidden="true">↺</span><span class="reset-label">起點</span></button>
+            </div>
+          </div>
+          <div class="viewport" id="viewport" aria-label="互動 3D 場景" tabindex="0" aria-describedby="controls-text">
+            <div id="loading" class="viewport-message" role="status"><span class="busy" aria-hidden="true"></span> 正在準備展館</div>
+            <div id="no-webgl" class="viewport-message fallback" hidden>
+              <h3>可以用相片參觀</h3>
+              <p>呢部裝置暫時開唔到 3D 場景。揀一組作品睇模型相同平面布局。</p>
+              <button id="retry" class="outline-button" type="button">重新載入 3D</button>
+            </div>
+            <div class="orientation" id="orientation" hidden aria-hidden="true"><span>N</span><span id="needle">◆</span></div>
+            <div class="scene-links" id="scene-links" hidden>
+              <button class="floating-button" id="return-hall" type="button" hidden>返回展枱</button>
+              <button class="floating-button" id="current-photos" type="button" hidden>作品相片</button>
+            </div>
+            <div id="touch-controls" class="drive-pad" aria-label="步行方向" hidden>
+              <button type="button" data-drive="forward" aria-label="向前">▲</button>
+              <button type="button" data-drive="left" aria-label="向左">◀</button>
+              <button type="button" data-drive="back" aria-label="向後">▼</button>
+              <button type="button" data-drive="right" aria-label="向右">▶</button>
+            </div>
+            <button class="floating-button nearby" id="nearby" type="button" hidden></button>
+          </div>
+          <footer class="stage-foot">
+            <p id="controls-text"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移動</span><span class="control-separator" aria-hidden="true"></span><span>拖曳轉向</span></p>
+            <span id="scene-mode">展館入口</span>
+          </footer>
+        </section>
+
+        <aside class="catalogue" aria-labelledby="catalogue-title">
+          <div class="catalogue-head">
+            <h2 id="catalogue-title">作品目錄</h2>
+            <span>4 組</span>
+          </div>
+          <ul id="exhibits" class="exhibits"></ul>
+          <noscript><p>請開啟 JavaScript 以使用展覽。</p></noscript>
+          <p class="catalogue-note">揀一組睇作品相同平面布局，再由展枱走入對應嘅街區。</p>
+        </aside>
+      </div>
+
+      <footer class="site-foot">
+        <span>中華基督教會基朗中學</span>
+        <span>街景根據學生作品相重建，尺寸同部分外觀為推算。</span>
+      </footer>
+    </main>
+
+    <dialog id="photo-dialog" aria-labelledby="photo-title">
+      <div class="dialog-head">
+        <div><p class="dialog-group" id="photo-group"></p><h2 id="photo-title"></h2></div>
+        <button class="close-button" data-dismiss type="button" aria-label="關閉相片">×</button>
+      </div>
+      <div class="photo-views" aria-label="作品圖片">
+        <button id="model-image" aria-pressed="true" type="button">模型相</button>
+        <button id="plan-image" aria-pressed="false" type="button">平面布局</button>
+      </div>
+      <figure><img id="exhibit-image" alt=""></figure>
+      <p id="exhibit-summary" class="exhibit-summary"></p>
+      <div class="dialog-actions">
+        <span id="photo-source">2D 班學生作品</span>
+        <button class="primary-button" id="enter-street" type="button">走入社區</button>
+      </div>
+    </dialog>
+
+    <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+      <div class="dialog-head">
+        <h2 id="help-title">點樣參觀</h2>
+        <button class="close-button" data-dismiss type="button" aria-label="關閉操作說明">×</button>
+      </div>
+      <dl>
+        <div><dt>移動</dt><dd>用 WASD、方向鍵，或者手機畫面嘅方向掣。</dd></div>
+        <div><dt>轉向</dt><dd>用滑鼠或手指拖曳畫面。用鍵盤時，可先用 Tab 揀中場景，再用 Q 同 E 轉向。</dd></div>
+        <div><dt>睇作品</dt><dd>撳展枱、展牌或目錄。想行入街區，就撳「走入社區」。</dd></div>
+        <div><dt>轉視角</dt><dd>用「俯瞰」睇全景，「步行」返到行人高度。</dd></div>
+      </dl>
+    </dialog>
+    <div class="sr-only" id="announcer" aria-live="polite"></div>
+  </body>
+</html>
