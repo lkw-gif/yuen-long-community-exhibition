@@ -1,4 +1,4 @@
-import { exhibits, groupLabel, groupLabelEn, landUses, photo, planFeatures } from './exhibits.js';
+import { exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { local } from './language.js';
 import { mountFullscreen } from './fullscreen.js';
 
@@ -17,7 +17,7 @@ let selection = -1;
 let near = -1;
 let available = false;
 let view = 'walk';
-let analysis = false;
+let hallNight = false;
 let animateStreet = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let returnTarget;
 let imageView = 'model';
@@ -36,7 +36,6 @@ for (const [element, zh, en] of [
   [document.querySelector('.stage-actions'), '視角設定', 'View controls'],
   [viewport, '互動 3D 場景', 'Interactive 3D scene'],
   [get('touch-controls'), '方向控制', 'Direction controls'],
-  [get('plan-feature-items'), '地圖符號', 'Map features'],
   [get('reset'), '返回起點', 'Return to start'],
   [photoDialog.querySelector('.photo-views'), '作品圖片', 'Project images'],
   [photoDialog.querySelector('[data-dismiss]'), '關閉相片', 'Close photos'],
@@ -47,16 +46,6 @@ for (const [element, zh, en] of [
 get('reset').title = local('返回起點', 'Return to start');
 get('follow-view').title = local('第三人稱步行', 'Third-person walking');
 
-for (const [id, entries] of [['land-use-items', landUses], ['plan-feature-items', planFeatures]]) {
-  for (const entry of entries) {
-    const item = document.createElement('li');
-    const sample = document.createElement('i');
-    sample.setAttribute('aria-hidden', 'true');
-    sample.style.setProperty('--swatch', entry.colour);
-    item.append(sample, local(entry.zh, entry.en));
-    get(id).append(item);
-  }
-}
 
 for (const [index, exhibit] of exhibits.entries()) {
   const item = document.createElement('li');
@@ -97,21 +86,20 @@ function update() {
   const overhead = view === 'overview';
   get('catalogue-count').textContent = local(`${exhibits.length} 組`, `${exhibits.length} groups`);
   stage.dataset.scene = active ? 'street' : 'hall';
+  stage.dataset.lighting = !active && hallNight ? 'night' : 'day';
   get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : local('2D 虛擬展館', 'Class 2D Virtual Gallery');
   get('orientation').hidden = !available;
-  get('scene-links').hidden = !active || !available;
+  get('scene-links').hidden = !available;
+  get('night-toggle').hidden = !!active;
+  get('night-toggle').setAttribute('aria-pressed', String(hallNight));
   get('return-hall').hidden = !active;
   get('current-photos').hidden = !active;
   get('drive-view').hidden = !active;
-  get('analysis-view').hidden = !!active;
-  get('analysis-view').disabled = !available;
-  get('analysis-view').setAttribute('aria-pressed', String(analysis));
-  get('analysis-legend').hidden = !available || !!active || !analysis;
   get('traffic-toggle').hidden = !active;
   get('traffic-toggle').setAttribute('aria-pressed', String(animateStreet));
   get('touch-controls').hidden = !available || overhead || !touch.matches;
   get('scene-mode').textContent = !available ? local('相片參觀', 'Photos') : view === 'drive' ? local('街道駕駛', 'Driving') :
-    active ? local('社區街景', 'Streetscape') : analysis ? local('地理分析', 'Site plans') : local('展館', 'Gallery');
+    active ? local('社區街景', 'Streetscape') : local('展館', 'Gallery');
   get('enter-street').disabled = !available;
   get('enter-street').textContent = active && street === selection ? local('繼續參觀', 'Continue exploring') : local('走入社區', 'Enter neighbourhood');
   if (!available) controlsText.textContent = local('作品相及平面布局', 'Project photos and plans');
@@ -199,7 +187,7 @@ async function init() {
     });
     available = true;
     viewer.setTraffic(animateStreet);
-    viewer.setAnalysis(analysis);
+    viewer.setHallNight(hallNight);
     viewport.dataset.ready = 'true';
     get('loading').hidden = true;
     update();
@@ -243,13 +231,11 @@ for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['dr
     viewport.focus({ preventScroll: true });
   });
 }
-get('analysis-view').addEventListener('click', () => {
-  analysis = !analysis;
-  viewer.setAnalysis(analysis);
-  if (analysis) setView('overview');
-  else update();
-  announce(analysis ? local('展枱已顯示土地用途同道路布局', 'Tables now show land uses and street layouts.') :
-    local('展枱已顯示立體模型', 'Tables now show the 3D models.'));
+get('night-toggle').addEventListener('click', () => {
+  hallNight = !hallNight;
+  viewer.setHallNight(hallNight);
+  update();
+  announce(hallNight ? local('展館已切換至夜間燈光', 'Gallery night lighting enabled.') : local('展館已切換至日光', 'Gallery daylight enabled.'));
 });
 get('traffic-toggle').addEventListener('click', () => {
   animateStreet = !animateStreet;

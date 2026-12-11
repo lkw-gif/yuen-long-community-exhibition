@@ -42,7 +42,7 @@ export function createViewer(viewport, events) {
   let animateStreet = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let gait = 0;
   let moving = false;
-  let analysis = false;
+  let hallNight = false;
   let azimuth = .13;
   let zoom = 1;
   let dragging;
@@ -192,7 +192,7 @@ export function createViewer(viewport, events) {
     const scene = exhibit ? makeStreet(exhibit) : makeHall();
     if (state) disposeScene(state.scene);
     state = scene;
-    applyAnalysis();
+    state.setNight?.(hallNight);
     avatar = makeAvatar();
     state.scene.add(avatar.group, avatar.shadow);
     inStreet = !!exhibit;
@@ -213,13 +213,6 @@ export function createViewer(viewport, events) {
     azimuth = .13;
     zoom = 1;
     schedule();
-  }
-
-  function applyAnalysis() {
-    for (const table of state.tables) {
-      table.plan.visible = analysis;
-      table.model.visible = !analysis;
-    }
   }
 
   function focusTable(index) {
@@ -326,10 +319,11 @@ export function createViewer(viewport, events) {
 
   return {
     load, focusTable, reset, resetInput, destroy,
-    setAnalysis(enabled) {
-      analysis = enabled;
-      applyAnalysis();
-      if (!inStreet) renderer.shadowMap.needsUpdate = true;
+    setHallNight(enabled) {
+      hallNight = enabled;
+      if (!state.setNight) return;
+      state.setNight(enabled);
+      renderer.shadowMap.needsUpdate = true;
       schedule();
     },
     setView(mode) {

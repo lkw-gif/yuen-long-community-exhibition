@@ -47,17 +47,11 @@
               <button id="follow-view" type="button" aria-pressed="false" title="第三人稱步行 / Third-person walking"><span class="zh" lang="zh-Hant-HK">跟隨</span> <span class="en" lang="en">Follow</span></button>
               <button id="drive-view" type="button" aria-pressed="false" hidden><span class="zh" lang="zh-Hant-HK">駕車</span> <span class="en" lang="en">Drive</span></button>
               <button id="overview" type="button" aria-pressed="false"><span class="zh" lang="zh-Hant-HK">俯瞰</span> <span class="en" lang="en">Overview</span></button>
-              <button id="analysis-view" type="button" aria-pressed="false" aria-controls="analysis-legend"><span class="zh" lang="zh-Hant-HK">分析圖</span> <span class="en" lang="en">Plans</span></button>
               <button id="reset" type="button" class="reset" aria-label="返回起點 / Return to start" title="返回起點 / Return to start"><span aria-hidden="true">↺</span><span class="reset-label"><span class="zh" lang="zh-Hant-HK">起點</span> <span class="en" lang="en">Start</span></span></button>
               <button id="fullscreen-toggle" type="button" class="fullscreen-toggle" aria-controls="stage">
                 <span class="fullscreen-icon" aria-hidden="true"></span><span id="fullscreen-label"><span class="zh" lang="zh-Hant-HK">全畫面</span> <span class="en" lang="en">Full screen</span></span>
               </button>
             </div>
-          </div>
-          <div class="analysis-legend" id="analysis-legend" aria-labelledby="land-use-title" hidden>
-            <h3 id="land-use-title"><span class="zh" lang="zh-Hant-HK">土地用途</span> <span class="en" lang="en">Land use</span></h3>
-            <ul id="land-use-items"></ul>
-            <ul id="plan-feature-items" aria-label="地圖符號"></ul>
           </div>
           <div class="viewport" id="viewport" aria-label="互動 3D 場景 / Interactive 3D scene" tabindex="0" aria-describedby="controls-text">
             <div id="loading" class="viewport-message" role="status"><span class="busy" aria-hidden="true"></span><span><span class="zh" lang="zh-Hant-HK">正在準備展館</span> <span class="en" lang="en">Loading the gallery</span></span></div>
@@ -68,6 +62,7 @@
             </div>
             <div class="orientation" id="orientation" hidden aria-hidden="true"><span>N</span><span id="needle">◆</span></div>
             <div class="scene-links" id="scene-links" hidden>
+              <button class="floating-button night-toggle" id="night-toggle" type="button" aria-pressed="false" hidden><span class="night-icon" aria-hidden="true">☾</span> <span class="zh" lang="zh-Hant-HK">夜間模式</span> <span class="en" lang="en">Night mode</span></button>
               <button class="floating-button" id="return-hall" type="button" hidden><span class="zh" lang="zh-Hant-HK">返回展枱</span> <span class="en" lang="en">Back to gallery</span></button>
               <button class="floating-button" id="current-photos" type="button" hidden><span class="zh" lang="zh-Hant-HK">作品相片</span> <span class="en" lang="en">Project photos</span></button>
               <button class="floating-button" id="traffic-toggle" type="button" aria-pressed="true" hidden><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></button>
@@ -135,7 +130,8 @@
         <div><dt><span class="zh" lang="zh-Hant-HK">轉向</span> <span class="en" lang="en">Look around</span></dt><dd><span class="zh" lang="zh-Hant-HK">用滑鼠或手指拖曳畫面。用鍵盤時，可先用 Tab 揀中場景，再用 Q 同 E 轉向。</span> <span class="en" lang="en">Drag to look around. With a keyboard, focus the scene with Tab, then turn with Q and E.</span></dd></div>
         <div><dt><span class="zh" lang="zh-Hant-HK">睇作品</span> <span class="en" lang="en">View projects</span></dt><dd><span class="zh" lang="zh-Hant-HK">撳展枱、展牌或目錄。想行入街區，就撳「走入社區」。</span> <span class="en" lang="en">Select a table, label or project. Choose “Enter neighbourhood” to walk through the design.</span></dd></div>
         <div><dt><span class="zh" lang="zh-Hant-HK">轉視角</span> <span class="en" lang="en">Change view</span></dt><dd><span class="zh" lang="zh-Hant-HK">用「俯瞰」睇全景，「步行」返到行人高度。</span> <span class="en" lang="en">Choose “Overview” for a view from above or “Walk” to return to ground level.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">比較設計</span> <span class="en" lang="en">Compare designs</span></dt><dd><span class="zh" lang="zh-Hant-HK">喺展館撳「分析圖」，用同一套圖例比較四組嘅道路、建築基座、綠地同水域。</span> <span class="en" lang="en">Choose “Plans” in the gallery to compare roads, building footprints, green spaces and water.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">展館燈光</span> <span class="en" lang="en">Gallery lighting</span></dt><dd><span class="zh" lang="zh-Hant-HK">喺展館撳「夜間模式」，切換日光同夜晚展枱射燈。</span> <span class="en" lang="en">In the gallery, use “Night mode” to switch between daylight and a night view lit by the display spotlights.</span></dd></div>
+        <div><dt><span class="zh" lang="zh-Hant-HK">睇展板</span> <span class="en" lang="en">Read the wall displays</span></dt><dd><span class="zh" lang="zh-Hant-HK">行近地理展板睇第 4 組嘅布局同土地用途圖例。</span> <span class="en" lang="en">Walk up to the geography display to see Group 4’s plan and the land-use key.</span></dd></div>
         <div><dt><span class="zh" lang="zh-Hant-HK">跟隨角色</span> <span class="en" lang="en">Follow your character</span></dt><dd><span class="zh" lang="zh-Hant-HK">用「跟隨」喺角色背後望住佢行，操作同步行一樣。</span> <span class="en" lang="en">Choose “Follow” to walk from a third-person view using the same controls.</span></dd></div>
         <div><dt><span class="zh" lang="zh-Hant-HK">駕駛私家車</span> <span class="en" lang="en">Drive</span></dt><dd><span class="zh" lang="zh-Hant-HK">入到社區後撳「駕車」。用 W／S 或上下方向掣控車，A／D 或左右掣轉軚。撳「步行」落車。</span> <span class="en" lang="en">In a neighbourhood, choose “Drive”. Use W/S or Up/Down to move and A/D or Left/Right to steer. Choose “Walk” to get out.</span></dd></div>
         <div><dt><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></dt><dd><span class="zh" lang="zh-Hant-HK">每組社區都有行人、私家車同小巴。撳「街道動態」可暫停，方便睇清楚設計。</span> <span class="en" lang="en">Each neighbourhood has pedestrians, cars and minibuses. Use “Street activity” to pause or resume them.</span></dd></div>

@@ -122,12 +122,13 @@ export function studioTitle(ctx) {
 }
 
 export function geographyBoard(ctx) {
+  const exhibit = exhibits[3];
   frame(ctx, 960, 560);
   label(ctx, local('地理', 'Geography'), 39, 68, 44, '#446c7e', 800);
   label(ctx, local('道路同土地用途', 'Roads and land use'), 39, 122, 41, '#233741', 760);
   ctx.save();
   ctx.translate(40, 150);
-  drawPlan(ctx, exhibits[2], 655, 349);
+  drawPlan(ctx, exhibit, 655, 349);
   ctx.restore();
   drawNorth(ctx, 865, 151, 33);
   for (const [i, item] of landUses.entries()) {
@@ -135,7 +136,7 @@ export function geographyBoard(ctx) {
     ctx.fillRect(725, 190 + i * 40, 18, 14);
     label(ctx, local(item.zh, item.en), 756, 204 + i * 40, local(26, 22), '#344c58', 500, 171);
   }
-  label(ctx, local('第 3 組布局示意', 'Group 3 site plan'), 42, 530, 23, '#4c636f');
+  label(ctx, local(`第 ${exhibit.group} 組布局示意`, `Group ${exhibit.group} site plan`), 42, 530, 23, '#4c636f');
 }
 
 export function steamBoard(ctx) {

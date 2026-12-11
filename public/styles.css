@@ -62,12 +62,7 @@ html[lang^="en"] .intro > p { max-width: 19rem; }
 .stage[data-scene="hall"] .orientation { background: #fbfcf7ef; color: #284552; border: 1px solid #bacbd0; }
 .stage[data-scene="hall"] .orientation span + span { color: #487180; }
 .stage[data-scene="hall"] .viewport { background: #e7edee; }
-.analysis-legend { display: flex; align-items: baseline; gap: .35rem .85rem; flex-wrap: wrap; padding: .52rem .85rem; color: #34464d; background: #eef2f2; font-size: .8rem; }
-.analysis-legend h3 { color: #294657; font-size: inherit; font-weight: 750; }
-.analysis-legend ul { display: flex; align-items: center; flex-wrap: wrap; margin: 0; padding: 0; gap: .32rem .75rem; list-style: none; }
-.analysis-legend #plan-feature-items { padding-inline-start: .65rem; border-inline-start: 1px solid #bfcdd0; }
-.analysis-legend li { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-.analysis-legend i { width: .63rem; height: .63rem; border: 1px solid #283d492e; border-radius: 2px; background: var(--swatch); }
+.stage[data-scene="hall"][data-lighting="night"] .viewport { background: #132239; }
 .stage-head, .catalogue-head { display: flex; align-items: center; justify-content: space-between; gap: .35rem; min-height: 3.6rem; padding: .48rem .85rem; }
 .scene-name { display: flex; align-items: center; gap: .52rem; min-width: 0; }
 .scene-name h2 { font-size: clamp(.9rem, 1.25vw, 1.05rem); min-width: 0; }
@@ -102,6 +97,12 @@ html[lang^="en"] .intro > p { max-width: 19rem; }
 .scene-links { position: absolute; top: .75rem; left: .75rem; display: flex; gap: .42rem; }
 .floating-button { background: #203d36f2; border: 1px solid #fff9e155; color: #fff8ea; border-radius: 5px; padding: .65rem .83rem; font-weight: 730; font-size: .88rem; }
 .floating-button:hover { background: #0f302a; }
+.night-toggle { background: #fcfbf5f5; border-color: #aebbbd; color: #263f4f; }
+.night-toggle:hover { background: #e6eceb; }
+.night-toggle[aria-pressed="true"] { background: #202d42f5; color: #fbf4df; border-color: #a9b8c9; }
+.night-toggle[aria-pressed="true"]:hover { background: #293a55; }
+.night-icon { display: inline-block; font-size: 1.01rem; line-height: 1; vertical-align: -.03em; }
+.night-toggle[aria-pressed="true"] .night-icon { color: #f6d797; }
 #traffic-toggle[aria-pressed="true"]::before { content: '●'; color: #b8d3a5; margin-right: .4em; }
 #traffic-toggle[aria-pressed="false"]::before { content: '○'; margin-right: .4em; }
 .nearby { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
