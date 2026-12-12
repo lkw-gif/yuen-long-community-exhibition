@@ -501,6 +501,52 @@ function curtain(scene, x, y, z, width, height, folds, material) {
   mesh(scene, fabric, material, x, y, z, 1, 1, 1);
 }
 
+// Shared light falloff textures keep the eight gallery bays independent of
+// the real-time lights on the models. The photos themselves stay colour-neutral.
+function galleryLighting(scene) {
+  function wash(centre, stops) {
+    const map = canvasTexture(256, 256, ctx => {
+      ctx.translate(128, centre);
+      ctx.scale(128, 256 - centre);
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      stops.forEach(([position, colour]) => gradient.addColorStop(position, colour));
+      ctx.fillStyle = gradient;
+      ctx.fillRect(-1, -1, 2, 2);
+    });
+    return new THREE.MeshBasicMaterial({
+      map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false,
+    });
+  }
+  const wall = wash(128, [[0, '#ffedc6'], [.52, '#ffcc82'], [1, '#000000']]);
+  const floor = wash(0, [[0, '#ffdd96'], [.43, '#be803e'], [1, '#000000']]);
+  const halo = wash(128, [[0, '#fff8dc'], [.32, '#ffd898'], [1, '#000000']]);
+
+  function bay(position, side) {
+    const width = side ? 5.4 : 6.8;
+    const facing = side ? -Math.PI / 2 : Math.PI;
+    const face = (material, depth, y, w, h) => {
+      const surface = mesh(scene, PLANE, material, side ? depth : position, y,
+        side ? position : depth, w, h, 1);
+      surface.rotation.y = facing;
+    };
+    // Wall wash sits behind the frame, so it never obscures student faces.
+    face(wall, side ? 14.88 : 29.755, 3.45, width * 1.32, 8.1);
+    face(halo, side ? 14.44 : 28.91, side ? 4.95 : 7.4, width, .78);
+    const reflection = mesh(scene, PLANE, floor, side ? 12.85 : position, .009,
+      side ? position : 27.75, width * 1.22, 4.05, 1);
+    reflection.rotation.set(-Math.PI / 2, 0, side ? -Math.PI / 2 : Math.PI);
+  }
+  return {
+    bay,
+    setNight(night) {
+      wall.opacity = night ? .46 : .085;
+      floor.opacity = night ? .42 : .075;
+      halo.opacity = night ? .66 : .21;
+    },
+  };
+}
+
 function assemblyRoom(images) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#dcebf1');
@@ -596,6 +642,7 @@ function assemblyRoom(images) {
   const models = [];
   // Two sets of photos share the same chapter numbers.
   const galleryPanels = [];
+  const lighting = galleryLighting(scene);
   for (let i = 0; i < 4; i++) {
     const z = 9 + i * 5.45;
     box(scene, frame, 14.8, 3, z, .13, 3.5, 5.16);
@@ -604,7 +651,7 @@ function assemblyRoom(images) {
     panel.rotation.y = -Math.PI / 2;
     panel.userData.record = studentCount + i * 2;
     galleryPanels.push(panel);
-    prints.push(panel);
+    lighting.bay(z, true);
     box(scene, glow, 14.52, 4.95, z, .13, .09, 4);
   }
   box(scene, white, 0, 3.82, 29.83, 28.6, 7.2, .12);
@@ -619,7 +666,7 @@ function assemblyRoom(images) {
     ctx.fillText(local('點選展板放大相片', 'Select a panel for photos'), 2008, 74);
   });
   banner.rotation.y = Math.PI;
-  prints.push(banner);
+  // The gallery heading stays lit with the photographs.
   for (let i = 0; i < 4; i++) {
     const x = 10.2 - 6.8 * i;
     box(scene, frame, x, 3, 29.68, 6.5, 4.38, .15);
@@ -628,9 +675,45 @@ function assemblyRoom(images) {
     print.rotation.y = Math.PI;
     print.userData.record = i * 6;
     galleryPanels.push(print);
-    prints.push(print);
+    lighting.bay(x, false);
     box(scene, frame, x, 7.48, 29.31, 5.4, .12, .88);
     box(scene, glow, x, 7.4, 29.02, 5.28, .05, .19);
+  }
+  // Low oak benches leave the central aisle and both ends clear.
+  const oak = new THREE.MeshStandardMaterial({
+    roughness: .55,
+    map: canvasTexture(512, 128, ctx => {
+      ctx.fillStyle = '#c08753';
+      ctx.fillRect(0, 0, 512, 128);
+      for (let i = 0; i < 380; i++) {
+        ctx.fillStyle = i % 3 ? '#62301420' : '#ffe7bf44';
+        ctx.fillRect((i * 83) % 680 - 168, (i * 17) % 128, 30 + i % 149, .85);
+      }
+    }),
+  });
+  const contact = new THREE.MeshBasicMaterial({
+    transparent: true, depthWrite: false,
+    map: canvasTexture(256, 64, ctx => {
+      ctx.shadowColor = '#241408';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetX = 300;
+      ctx.fillStyle = '#241408';
+      ctx.fillRect(-282, 17, 220, 30);
+    }),
+    opacity: .44,
+  });
+  for (const x of [-5.3, 5.3]) {
+    const z = 23.6;
+    blockers.push({ x, z, halfW: 2.2, halfD: .38 });
+    mesh(scene, PLANE, contact, x, .012, z, 5.15, 1.44, 1).rotation.x = -Math.PI / 2;
+    for (const dz of [-.255, 0, .255]) {
+      box(scene, oak, x, .495, z + dz, 4.4, .13, .245).userData.shadowCaster = true;
+    }
+    box(scene, frame, x, .382, z, 4.04, .10, .48).userData.shadowCaster = true;
+    for (const dx of [-1.95, 1.95]) {
+      box(scene, oak, x + dx, .23, z, .18, .4, .73).userData.shadowCaster = true;
+      box(scene, frame, x + dx, .025, z, .15, .05, .68);
+    }
   }
   // Reuse a soft pool of light across vacant displays to limit mobile light count.
   const tableLights = [];
@@ -709,6 +792,7 @@ function assemblyRoom(images) {
     sky.intensity = night ? .53 : 1.94;
     sun.intensity = night ? .13 : 2.45;
     fill.intensity = night ? .74 : .85;
+    lighting.setNight(night);
     poolMaterial.opacity = night ? .55 : 0;
     for (const spot of tableLights) spot.intensity = night ? 94 : 0;
     for (const panel of prints) panel.material.color.set(night ? '#c2bdaf' : '#ffffff');
