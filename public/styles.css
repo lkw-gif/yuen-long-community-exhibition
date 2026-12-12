@@ -22,7 +22,7 @@ body {
   background-image: linear-gradient(#8dbcd41c 1px, transparent 1px), linear-gradient(90deg, #8dbcd41c 1px, transparent 1px), linear-gradient(130deg, #ffffff 15%, #e9f5fc 100%);
   background-size: 32px 32px, 32px 32px, auto;
 }
-.school-crest { width: 3rem; height: 3.5rem; object-fit: contain; }
+.school-crest { width: 3rem; height: 3.5rem; flex: none; object-fit: contain; }
 button { color: inherit; font: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: .58; }
 button:focus-visible, [tabindex]:focus-visible { outline: 3px solid #1e6d69; outline-offset: 3px; }
@@ -194,7 +194,6 @@ html.exhibition-expanded { overflow: hidden; }
 }
 @media (max-width: 420px) {
   .identity { font-size: .75rem; gap: .42rem; }
-  .identity-divider { margin-inline: .28rem; }
   .reset-label { display: none; }
   .reset span:first-child { margin-right: 0; }
   .stage-head:has(#drive-view:not([hidden])) { flex-wrap: wrap; }

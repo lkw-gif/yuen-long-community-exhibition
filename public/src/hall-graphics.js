@@ -11,7 +11,7 @@ const processImages = [
   new URL(`../photos/${featured.id}-model.webp`, import.meta.url).href,
   layoutExample,
   new URL('../images/pencil-concepts.webp', import.meta.url).href,
-  new URL('../images/site-visit-illustration.webp', import.meta.url).href,
+  new URL('../images/yuen-long-satellite.webp', import.meta.url).href,
 ];
 let processPhotos;
 
@@ -128,25 +128,30 @@ function frame(ctx, width, height) {
   ctx.strokeRect(16, 16, width - 32, height - 32);
 }
 
-export function studioTitle(ctx, siteImage) {
+export function studioTitle(ctx, satellite) {
   frame(ctx, 1280, 440);
   ctx.fillStyle = '#648b9d';
-  ctx.fillRect(57, 75, 78, 6);
-  label(ctx, local('地理 × DT & STEAM', 'Geography × DT & STEAM'), 55, 138, 38, '#446c7e', 750, 610);
-  label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 248, local(92, 55), '#233741', 800, 632);
-  label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 320, 41, '#465e69', 600, 610);
-  label(ctx, local(`${className} 班作品展`, `Class ${className} Exhibition`), 55, 374, 29, '#446c7e');
-  label(ctx, local('元朗市實地考察', 'Yuen Long Site Visit'), 715, 105, 37, '#233741', 800, 500);
-  if (siteImage) {
-    ctx.drawImage(siteImage, 715, 125, 235, 145);
-    label(ctx, local('街景示意圖', 'Illustration'), 715, 290, 16, '#4c636f');
+  ctx.fillRect(57, 84, 78, 6);
+  label(ctx, local('地理 × DT & STEAM', 'Geography × DT & STEAM'), 55, 140, 35, '#446c7e', 750, 582);
+  label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 239, local(83, 51), '#233741', 800, 587);
+  label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 303, 37, '#465e69', 600, 582);
+  label(ctx, local(`${className} 班作品展`, `Class ${className} Exhibition`), 55, 358, 28, '#446c7e');
+
+  ctx.fillStyle = '#b9cbd3';
+  ctx.fillRect(656, 48, 2, 345);
+  const mapX = 695;
+  const mapWidth = 525;
+  label(ctx, local('元朗市實地考察', 'Yuen Long Field Study'), mapX, 78, 35, '#233741', 800, mapWidth);
+  if (satellite) {
+    const mapHeight = mapWidth * satellite.naturalHeight / satellite.naturalWidth;
+    ctx.drawImage(satellite, mapX, 96, mapWidth, mapHeight);
+    label(ctx, local('元朗市中心衛星圖 · 教育路一帶', 'Central Yuen Long satellite view · Kau Yuk Road area'), mapX, 365, 19, '#4c636f', 600, mapWidth);
   }
   const lines = local(
-    ['收集環境數據，', '觀察樓宇質素，', '探究城市問題。'],
-    ['Gather data, observe', 'buildings and explore', 'urban issues.']
+    ['同學記錄道路、樓宇同公共空間，', '再用實地觀察所得規劃社區。'],
+    ['Students surveyed streets, buildings and public spaces.', 'Their field observations shaped the neighbourhood plans.']
   );
-  lines.forEach((line, i) => label(ctx, line, 970, 161 + i * 42, 25, '#465e69', 500, 260));
-
+  lines.forEach((line, i) => label(ctx, line, mapX, 392 + i * 24, 20, '#465e69', 500, mapWidth));
 }
 
 export function geographyBoard(ctx) {
