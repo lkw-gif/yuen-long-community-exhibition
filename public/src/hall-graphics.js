@@ -10,6 +10,7 @@ const featured = exhibits.find(item => item.group === 4) ?? exhibits[0];
 const processImages = [
   new URL(`../photos/${featured.id}-model.webp`, import.meta.url).href,
   layoutExample,
+  new URL('../images/pencil-concepts.webp', import.meta.url).href,
 ];
 let processPhotos;
 
@@ -134,12 +135,13 @@ export function studioTitle(ctx) {
   label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 248, local(92, 55), '#233741', 800, 632);
   label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 320, 41, '#465e69', 600, 610);
   label(ctx, local(`${className} 班作品展`, `Class ${className} Exhibition`), 55, 374, 29, '#446c7e');
-  ctx.save();
-  ctx.translate(715, 71);
-  drawPlan(ctx, exhibits[0], 495, 269);
-  ctx.restore();
-  drawNorth(ctx, 1177, 110, 39);
-  label(ctx, local(`第 ${exhibits[0].group} 組布局示意`, `Group ${exhibits[0].group} site plan`), 720, 381, 24, '#4c636f');
+  label(ctx, local('元朗市實地考察', 'Yuen Long Site Visit'), 715, 126, 39, '#233741', 800, 500);
+  const lines = local(
+    ['同學分組收集環境數據，', '觀察樓宇質素，探究城市問題，', '再構思社區設計。'],
+    ['Students gathered environmental data,', 'observed building conditions and explored', 'urban issues to inform their designs.']
+  );
+  lines.forEach((line, i) => label(ctx, line, 715, 194 + i * 49, 28, '#465e69', 500, 500));
+
 }
 
 export function geographyBoard(ctx) {
@@ -267,7 +269,7 @@ export function heightsBoard(ctx) {
   }
 }
 
-export function processBoard(ctx, [model, digital] = []) {
+export function processBoard(ctx, [model, digital, sketch] = []) {
   frame(ctx, 1440, 560);
   label(ctx, local('製作流程', 'Design Process'), 46, 81, 52, '#233741', 800);
   label(ctx, local('由草稿到實體模型', 'From sketch to physical model'), 49, 128, 30, '#4c636f');
@@ -279,7 +281,10 @@ export function processBoard(ctx, [model, digital] = []) {
     const imageH = 158;
     ctx.fillStyle = '#e9eeed';
     ctx.fillRect(x, y, imageW, imageH);
-    if (i === 1 && digital) {
+    if (i === 0 && sketch) {
+      ctx.drawImage(sketch, x, y, imageW, imageH);
+      label(ctx, local('鉛筆構思示意圖', 'Illustrative concept sketch'), x + 6, y + imageH - 8, 15, '#233741', 700, imageW - 12);
+    } else if (i === 1 && digital) {
       // The design canvas is the relevant portion of the supplied editor screenshot.
       ctx.drawImage(digital, 490, 342, 895, 468, x, y, imageW, imageH);
     } else if (i === 3 && model) {

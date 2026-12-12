@@ -1,7 +1,7 @@
 export const processSteps = [
   ['手繪草稿', 'Sketch the neighbourhood',
-    '先用手繪草稿構思土地用途、道路同建築位置。',
-    'Sketch the land uses, streets and building locations on paper.'],
+    '參考元朗實地考察，繪畫不同建築用途、道路同位置嘅構思。',
+    'Use site-visit findings to sketch building uses, streets and locations.'],
   ['電子版街區布局', 'Plan the layout online',
     '用老師製作嘅「元朗街區」3D 社區網站，將草圖整理成電子版布局。',
     'Use the teacher-built Yuen Long 3D community website to turn the sketch into a digital site plan.'],

@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { SIZE, exhibits, world } from './exhibits.js';
-import { comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, steamBoard, studioTitle, tableLabel } from './hall-graphics.js';
+import { comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -570,7 +570,7 @@ export function makeHall(processImages) {
   const boards = [
     { x: 0, y: 2.96, w: 10.8, h: 3.72, pixels: [1280, 440], draw: studioTitle },
     { x: -9.06, y: 2.96, w: 6.20, h: 3.62, pixels: [960, 560], draw: geographyBoard },
-    { x: 9.06, y: 2.96, w: 6.20, h: 3.62, pixels: [960, 560], draw: steamBoard },
+    { x: 9.06, y: 2.96, w: 6.20, h: 2.41, pixels: [1440, 560], draw: ctx => processBoard(ctx, processImages) },
   ];
   const panelPrints = [];
   for (const { x, y, w, h, pixels, draw } of boards) {
@@ -581,7 +581,6 @@ export function makeHall(processImages) {
   const wallDisplays = [
     [-1.1, 6.28, 3.65, 960, comparisonBoard, hardware],
     [-8.7, 6.28, 3.65, 960, heightsBoard, white],
-    [8.15, 10.1, 3.95, 1440, ctx => processBoard(ctx, processImages), white],
   ];
   for (const [z, width, height, pixels, graphicPaint, backing] of wallDisplays) {
     box(scene, backing, 13.79, 2.55, z, .15, height + .14, width + .14);
