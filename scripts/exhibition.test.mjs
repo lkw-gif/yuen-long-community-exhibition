@@ -42,6 +42,9 @@ test('walking is frame-rate independent, diagonal movement is normalized and obs
   const diagonal = { x: 0, z: 0, yaw: Math.PI / 5 };
   move(diagonal, 1, 1, .1, limits, [], .31);
   assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - .1) < 1e-10);
+  const slow = { x: 0, z: 0, yaw: 0 };
+  move(slow, .25, 0, .1, limits, [], .31);
+  assert.equal(slow.z, -.025);
 });
 
 test('all public image variants are local WebP files without EXIF or XMP chunks', async () => {

@@ -6,8 +6,8 @@ export function passable(bounds, blockers, x, z, radius) {
 }
 
 export function move(pose, forward, strafe, distance, bounds, blockers, radius) {
-  const length = Math.hypot(forward, strafe);
-  if (!length) return;
+  if (!forward && !strafe) return;
+  const length = Math.max(1, Math.hypot(forward, strafe));
   const cos = Math.cos(pose.yaw);
   const sin = Math.sin(pose.yaw);
   const dx = (forward * sin + strafe * cos) * distance / length;

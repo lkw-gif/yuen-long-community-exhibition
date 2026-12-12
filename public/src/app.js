@@ -34,7 +34,7 @@ const photoDialog = get('photo-dialog');
 const processDialog = get('process-dialog');
 const controlsText = get('controls-text');
 const keyboardControls = controlsText.innerHTML;
-const touch = matchMedia('(pointer: coarse)');
+const touch = matchMedia('(any-pointer: coarse)');
 const buttons = [];
 let viewer;
 let street = -1;
@@ -60,13 +60,10 @@ for (const [element, zh, en] of [
   [document.querySelector('.header-actions'), '語言及操作', 'Language and controls'],
   [document.querySelector('.stage-actions'), '視角設定', 'View controls'],
   [viewport, '互動 3D 場景', 'Interactive 3D scene'],
-  [get('touch-controls'), '方向控制', 'Direction controls'],
   [get('reset'), '返回起點', 'Return to start'],
   [photoDialog.querySelector('.photo-views'), '作品圖片', 'Project images'],
   [photoDialog.querySelector('[data-dismiss]'), '關閉相片', 'Close photos'],
   [processDialog.querySelector('[data-dismiss]'), '關閉製作流程', 'Close design process'],
-  ...[['forward', '向前', 'Forward'], ['left', '向左', 'Left'], ['back', '向後', 'Back'], ['right', '向右', 'Right']]
-    .map(([key, zh, en]) => [get('touch-controls').querySelector(`[data-drive="${key}"]`), zh, en]),
 ]) element.setAttribute('aria-label', local(zh, en));
 get('reset').title = local('返回起點', 'Return to start');
 get('follow-view').title = local('第三人稱步行', 'Third-person walking');
@@ -153,9 +150,9 @@ function update() {
   get('enter-street').textContent = active && street === selection ? local('繼續參觀', 'Continue exploring') : local('走入社區', 'Enter neighbourhood');
   if (!available) controlsText.textContent = local('作品相及平面布局', 'Project photos and plans');
   else if (overhead) controlsText.textContent = local('拖曳或用 Q、E 轉動俯瞰角度', 'Drag or use Q and E to orbit');
-  else if (view === 'drive') controlsText.textContent = touch.matches ? local('上下控車 · 左右轉軚', 'Up/down to move · Left/right to steer') :
+  else if (view === 'drive') controlsText.textContent = touch.matches ? local('拖搖桿控車 · 另一指拖畫面轉視角', 'Drag the stick to drive · Drag the scene to look') :
     local('W／S 向前或倒車 · A／D 轉軚', 'W/S to move · A/D to steer');
-  else if (touch.matches) controlsText.textContent = local('方向掣移動 · 拖曳轉向', 'Use arrows to move · Drag to look');
+  else if (touch.matches) controlsText.textContent = local('拖搖桿移動 · 另一指拖畫面轉向', 'Drag the stick to move · Drag the scene to look');
   else controlsText.innerHTML = keyboardControls;
   for (const id of ['walk-view', 'follow-view', 'drive-view', 'overview', 'reset']) get(id).disabled = !available;
   for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['drive-view', 'drive'], ['overview', 'overview']]) {
@@ -315,7 +312,10 @@ get('process-open').addEventListener('click', () => {
   processDialog.showModal();
   update();
 });
-touch.addEventListener('change', update);
+touch.addEventListener('change', () => {
+  viewer?.resetInput();
+  update();
+});
 
 for (const dialog of [photoDialog, processDialog]) {
   dialog.querySelector('[data-dismiss]').addEventListener('click', () => dialog.close());
@@ -324,19 +324,6 @@ for (const dialog of [photoDialog, processDialog]) {
     target?.focus({ preventScroll: true });
     update();
   });
-}
-
-for (const button of get('touch-controls').querySelectorAll('button')) {
-  const direction = button.dataset.drive;
-  button.addEventListener('pointerdown', event => {
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    viewer?.drive(event.pointerId, direction);
-  });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    button.addEventListener(type, event => viewer?.drive(event.pointerId));
-  }
-  button.addEventListener('click', event => { if (!event.detail) viewer?.nudge(direction); });
 }
 
 update();

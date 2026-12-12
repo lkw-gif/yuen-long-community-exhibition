@@ -28,6 +28,10 @@ export function createViewer(viewport, events, processImages) {
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const held = new Map();
+  const joystick = viewport.querySelector('.joystick');
+  const stick = { forward: 0, strafe: 0 };
+  let steeringPointer;
+  let driveLook = 0;
   const bindings = new AbortController();
   let state;
   let pose;
@@ -69,8 +73,9 @@ export function createViewer(viewport, events, processImages) {
         playerCar.position.set(pose.x, floor, pose.z);
         playerCar.rotation.y = -pose.yaw;
       } else avatar.pose(pose.x, pose.z, pose.yaw, floor, gait, moving);
-      const backwardsX = -Math.sin(pose.yaw);
-      const backwardsZ = Math.cos(pose.yaw);
+      const cameraYaw = pose.yaw + (driving ? driveLook : 0);
+      const backwardsX = -Math.sin(cameraYaw);
+      const backwardsZ = Math.cos(cameraYaw);
       const distance = driving ? 6.7 : inStreet ? 4.4 : 3.0;
       let offset = .36;
       for (; offset < distance; offset += .18) {
@@ -94,12 +99,46 @@ export function createViewer(viewport, events, processImages) {
     camera.updateMatrixWorld();
   }
 
-  function resetInput() {
-    held.clear();
+  function releaseLook() {
+    const id = dragging?.id;
     dragging = undefined;
     viewport.dataset.dragging = 'false';
+    if (id !== undefined && viewport.hasPointerCapture(id)) viewport.releasePointerCapture(id);
+  }
+
+  function releaseStick() {
+    const id = steeringPointer;
+    steeringPointer = undefined;
+    stick.forward = stick.strafe = 0;
+    joystick.dataset.active = 'false';
+    joystick.style.removeProperty('--stick-x');
+    joystick.style.removeProperty('--stick-y');
+    if (id !== undefined && joystick.hasPointerCapture(id)) joystick.releasePointerCapture(id);
+  }
+
+  function resetInput() {
+    held.clear();
+    releaseLook();
+    releaseStick();
     last = 0;
     moving = false;
+  }
+
+  function readStick(event) {
+    const rect = joystick.getBoundingClientRect();
+    const radius = rect.width * .28;
+    const x = event.clientX - rect.left - rect.width / 2;
+    const y = event.clientY - rect.top - rect.height / 2;
+    const length = Math.hypot(x, y);
+    const reach = Math.min(length / radius, 1);
+    const strength = Math.max(0, (reach - .14) / .86);
+    const directionX = length ? x / length : 0;
+    const directionY = length ? y / length : 0;
+    stick.forward = -directionY * strength;
+    stick.strafe = directionX * strength;
+    joystick.style.setProperty('--stick-x', `${directionX * reach * radius}px`);
+    joystick.style.setProperty('--stick-y', `${directionY * reach * radius}px`);
+    schedule();
   }
 
   function navigate(elapsed) {
@@ -110,16 +149,18 @@ export function createViewer(viewport, events, processImages) {
       azimuth += turn * elapsed * 1.27;
       return;
     }
+    const forward = strength('forward') - strength('back') + stick.forward;
+    const strafe = strength('right') - strength('left') + stick.strafe;
     if (driving) {
-      const throttle = strength('forward') - strength('back');
-      const steer = strength('right') - strength('left') + turn;
+      const throttle = THREE.MathUtils.clamp(forward, -1, 1);
+      const steer = THREE.MathUtils.clamp(strafe + turn, -1, 1);
       driveCar(throttle, steer, elapsed);
       return;
     }
     pose.yaw += turn * elapsed * 1.72;
     const beforeX = pose.x;
     const beforeZ = pose.z;
-    move(pose, strength('forward') - strength('back'), strength('right') - strength('left'),
+    move(pose, forward, strafe,
       elapsed * WALK_SPEED[inStreet ? 'street' : 'hall'], state.bounds, state.blockers, .31);
     const walked = Math.hypot(pose.x - beforeX, pose.z - beforeZ);
     moving = walked > .001;
@@ -160,19 +201,20 @@ export function createViewer(viewport, events, processImages) {
 
   function frame(now) {
     request = 0;
-    if (!held.size && traffic && animateStreet && last && now - last < 27) {
+    const receivingInput = held.size > 0 || stick.forward !== 0 || stick.strafe !== 0;
+    if (!receivingInput && traffic && animateStreet && last && now - last < 27) {
       schedule();
       return;
     }
     const elapsed = last ? Math.min(.041, (now - last) / 1000) : 1 / 60;
-    if (held.size) navigate(elapsed);
+    if (receivingInput) navigate(elapsed);
     else moving = false;
     if (traffic && animateStreet) traffic.step(elapsed, driving ? pose : undefined);
     positionCamera();
     renderer.render(state.scene, camera);
     events.heading(overview ? azimuth : pose.yaw);
     updateNearby();
-    const active = held.size || (traffic && animateStreet && !document.hidden);
+    const active = receivingInput || (traffic && animateStreet && !document.hidden);
     last = active ? now : 0;
     if (active) schedule();
   }
@@ -212,6 +254,7 @@ export function createViewer(viewport, events, processImages) {
     driving = false;
     azimuth = .13;
     zoom = 1;
+    driveLook = 0;
     schedule();
   }
 
@@ -234,8 +277,27 @@ export function createViewer(viewport, events, processImages) {
   }
 
   const resizeObserver = new ResizeObserver(resize);
+  on(joystick, 'pointerdown', event => {
+    if (event.button !== 0 || suspended || overview || steeringPointer !== undefined) return;
+    event.preventDefault();
+    viewport.focus({ preventScroll: true });
+    joystick.setPointerCapture(event.pointerId);
+    steeringPointer = event.pointerId;
+    joystick.dataset.active = 'true';
+    readStick(event);
+  });
+  on(joystick, 'pointermove', event => {
+    if (event.pointerId === steeringPointer) readStick(event);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    on(joystick, type, event => {
+      if (event.pointerId !== steeringPointer) return;
+      releaseStick();
+      schedule();
+    });
+  }
   on(viewport, 'pointerdown', event => {
-    if (event.target.closest('button') || event.button !== 0 || suspended || dragging) return;
+    if (event.target.closest('button, .joystick') || event.button !== 0 || suspended || dragging) return;
     viewport.focus({ preventScroll: true });
     viewport.setPointerCapture(event.pointerId);
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, travel: 0 };
@@ -251,20 +313,23 @@ export function createViewer(viewport, events, processImages) {
     if (dragging.travel < 5) return;
     if (overview) azimuth -= dx * .006;
     else {
-      if (!driving) pose.yaw += dx * .0041;
+      if (driving) driveLook = THREE.MathUtils.clamp(driveLook + dx * .0041, -1.65, 1.65);
+      else pose.yaw += dx * .0041;
       pose.pitch = THREE.MathUtils.clamp(pose.pitch - dy * .004, -1.2, 1.2);
     }
     schedule();
   });
   on(viewport, 'pointerup', event => {
     if (dragging?.id !== event.pointerId) return;
-    if (dragging.travel < 7 && state.tables.length) selectTable(event);
-    dragging = undefined;
-    viewport.dataset.dragging = 'false';
+    const tapped = dragging.travel < 7 && state.tables.length && steeringPointer === undefined;
+    releaseLook();
+    if (tapped) selectTable(event);
   });
-  on(viewport, 'lostpointercapture', event => {
-    if (event.pointerId === dragging?.id) resetInput();
-  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    on(viewport, type, event => {
+      if (event.pointerId === dragging?.id) releaseLook();
+    });
+  }
   on(viewport, 'wheel', event => {
     if (!overview || document.querySelector('dialog[open]')) return;
     event.preventDefault();
@@ -309,6 +374,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function destroy() {
+    resetInput();
     cancelAnimationFrame(request);
     bindings.abort();
     resizeObserver.disconnect();
@@ -329,6 +395,7 @@ export function createViewer(viewport, events, processImages) {
     setView(mode) {
       resetInput();
       if (mode === 'drive' && !driving) {
+        driveLook = 0;
         const road = nearestRoad(paths, pose.x, pose.z);
         const start = passable(state.bounds, state.blockers, road.x, road.z, .91) ? road : nearestRoad(paths, state.start.x, state.start.z);
         const yaw = Math.cos(start.yaw - pose.yaw) < 0 ? start.yaw + Math.PI : start.yaw;
@@ -342,20 +409,6 @@ export function createViewer(viewport, events, processImages) {
     setTraffic(enabled) {
       animateStreet = enabled;
       if (!enabled) traffic?.step(0);
-      schedule();
-    },
-    drive(token, direction) {
-      if (overview || suspended) return;
-      if (direction) held.set(token, direction);
-      else held.delete(token);
-      schedule();
-    },
-    nudge(direction) {
-      if (overview || suspended) return;
-      const forward = direction === 'forward' ? 1 : direction === 'back' ? -1 : 0;
-      const strafe = direction === 'right' ? 1 : direction === 'left' ? -1 : 0;
-      if (driving) driveCar(forward, strafe, .064);
-      else move(pose, forward, strafe, .32, state.bounds, state.blockers, .31);
       schedule();
     },
   };
