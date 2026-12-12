@@ -1,4 +1,4 @@
-import { className, exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js';
+import { assembly, className, exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js';
 import { local } from './language.js';
 import { layoutExample, processSteps } from './process-steps.js';
 
@@ -135,7 +135,7 @@ export function studioTitle(ctx, satellite) {
   label(ctx, local('地理 × DT & STEAM', 'Geography × DT & STEAM'), 55, 140, 35, '#446c7e', 750, 582);
   label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 239, local(83, 51), '#233741', 800, 587);
   label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 303, 37, '#465e69', 600, 582);
-  label(ctx, local(`${className} 班作品展`, `Class ${className} Exhibition`), 55, 358, 28, '#446c7e');
+  label(ctx, assembly ? local("中二聯展 · 2A–2D", "Form 2 Exhibition · 2A–2D") : local(`${className} 班作品展`, `Class ${className} Exhibition`), 55, 358, 28, '#446c7e');
 
   ctx.fillStyle = '#b9cbd3';
   ctx.fillRect(656, 48, 2, 345);

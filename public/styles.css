@@ -244,3 +244,10 @@ html.exhibition-expanded { overflow: hidden; }
 
 .class-picker:not([hidden]) { display: flex; gap: .65rem; align-items: center; margin: .75rem 0; }
 .class-picker select { font: inherit; color: inherit; padding: .4rem .6rem; }
+
+#room-link { text-decoration: none; color: white; background: var(--forest); border-color: var(--forest); }
+#room-link:hover { background: #0a4059; }
+@media (max-width: 570px) {
+  .site-bar { flex-wrap: wrap; }
+  .header-actions { margin-left: auto; }
+}

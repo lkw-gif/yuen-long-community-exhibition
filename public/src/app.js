@@ -1,28 +1,32 @@
-import { classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
+import { assembly, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { local } from './language.js';
 import { mountFullscreen } from './fullscreen.js';
 import { layoutExample, processSteps } from './process-steps.js';
 
 const get = id => document.getElementById(id);
 const classTitle = local(`${className} 班作品展`, `Class ${className} Exhibition`);
-document.querySelector('.intro-kicker .zh').textContent = `${className} 班作品展`;
-document.querySelector('.intro-kicker .en').textContent = `Class ${className} Exhibition`;
-document.title = local('元朗社區設計', 'Yuen Long Community Design') + ' | ' + classTitle;
+const hallTitle = local('學校禮堂', 'School Hall');
+const title = assembly ? local('中二聯展 · 2A–2D', 'Form 2 Exhibition · 2A–2D') : classTitle;
+get('exhibition-title').textContent = title;
+document.title = local('元朗社區設計', 'Yuen Long Community Design') + ' | ' + title;
 document.querySelector('meta[name="description"]').content = local(
-  `參觀 ${className} 班嘅元朗社區模型，再行入同學設計嘅 3D 街區。`,
-  `Explore Class ${className}'s models and walk through their 3D neighbourhoods in Yuen Long.`
+  `參觀${title}，再行入同學設計嘅元朗街區。`,
+  `Explore the ${title} and walk through student-designed neighbourhoods in Yuen Long.`
 );
+const destination = new URL(location.href);
+if (assembly) destination.searchParams.delete('room');
+else destination.searchParams.set('room', 'assembly');
+get('room-link').href = destination.href;
+get('room-link').textContent = assembly ? local('班別展館', 'Class Gallery') : hallTitle;
 for (const link of document.querySelectorAll('.language-link')) {
-  if (location.search) {
-    const url = new URL(link.href);
-    url.searchParams.set('class', className);
-    link.href = url.href;
-  }
+  const url = new URL(link.href);
+  url.search = location.search;
+  link.href = url.href;
 }
 const selector = get('class-select');
 for (const name of classes) selector.add(new Option(name, name));
 selector.value = className;
-selector.parentElement.hidden = classes.length < 2;
+selector.parentElement.hidden = assembly || classes.length < 2;
 selector.addEventListener('change', () => {
   const url = new URL(location.href);
   url.searchParams.set('class', selector.value);
@@ -132,7 +136,7 @@ function update() {
   get('catalogue-count').textContent = local(`${exhibits.length} 組`, `${exhibits.length} groups`);
   stage.dataset.scene = active ? 'street' : 'hall';
   stage.dataset.lighting = !active && hallNight ? 'night' : 'day';
-  get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : local(`${className} 虛擬展館`, `Class ${className} Virtual Gallery`);
+  get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : assembly ? hallTitle : local(`${className} 虛擬展館`, `Class ${className} Virtual Gallery`);
   get('orientation').hidden = !available;
   get('scene-links').hidden = !available;
   get('night-toggle').hidden = !!active;
@@ -159,7 +163,7 @@ function update() {
     get(id).setAttribute('aria-pressed', String(view === mode));
   }
   get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || processDialog.open;
-  if (near >= 0) get('nearby').textContent = local(`睇 ${groupText(exhibits[near])} 作品`, `View Group ${exhibits[near].group} project`);
+  if (near >= 0) get('nearby').textContent = local(`睇 ${groupText(exhibits[near])} 作品`, `View ${groupText(exhibits[near])}`);
   buttons.forEach((button, index) => { button.dataset.active = String(index === (street >= 0 ? street : selection)); });
 }
 
@@ -180,7 +184,7 @@ function setPhotoView(view) {
   image.src = photo(exhibit, view, angle);
   get('model-image').setAttribute('aria-pressed', String(view === 'model'));
   get('plan-image').setAttribute('aria-pressed', String(view === 'plan'));
-  get('photo-source').textContent = view === 'model' ? local(`${className} 班學生作品`, `Class ${className} student work`) : local('原相俯視圖', 'Original overhead photo');
+  get('photo-source').textContent = view === 'model' ? local(`${exhibit.className} 班學生作品`, `Class ${exhibit.className} student work`) : local('原相俯視圖', 'Original overhead photo');
   get('photo-navigation').hidden = view !== 'model' || exhibit.photoCount < 2;
   get('photo-position').textContent = local(`第 ${angle} 張／共 ${exhibit.photoCount} 張`, `Photo ${angle} of ${exhibit.photoCount}`);
 }

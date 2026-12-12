@@ -183,7 +183,7 @@ export function createViewer(viewport, events, processImages) {
 
   function updateNearby() {
     let next = -1;
-    let best = 5.3;
+    let best = state.nearbyDistance ?? 5.3;
     if (!overview) {
       for (const table of state.tables) {
         const distance = Math.hypot(pose.x - table.x, pose.z - table.z);

@@ -1,9 +1,17 @@
 import { classes } from './class-list.js';
 export { classes };
-const requested = new URLSearchParams(globalThis.location?.search).get('class')?.toUpperCase();
+const params = new URLSearchParams(globalThis.location?.search);
+const requested = params.get('class')?.toUpperCase();
 export const className = classes.includes(requested) ? requested : classes[0];
-const { default: projects } = await import(`../classes/${className}.js`);
-export const exhibits = projects.map(project => ({ ...project, className }));
+export const assembly = params.get('room') === 'assembly';
+export const hallClasses = ['2A', '2B', '2C', '2D'];
+const selected = assembly ? hallClasses.filter(name => classes.includes(name)) : [className];
+const collections = await Promise.all(selected.map(async name => {
+  const { default: projects } = await import(`../classes/${name}.js`);
+  return projects.filter(project => !assembly || project.group <= 4)
+    .map(project => ({ ...project, className: name }));
+}));
+export const exhibits = collections.flat();
 
 // Plan coordinates use percentages of the rectified plot, with north at the top.
 // Buildings are [label, x, north–south position, width, depth, height in m, colour, form].

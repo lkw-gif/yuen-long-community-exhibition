@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { SIZE, exhibits, world } from './exhibits.js';
+import { assembly, hallClasses, SIZE, exhibits, world } from './exhibits.js';
 import { comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js';
 import { local } from './language.js';
 
@@ -468,7 +468,195 @@ function concreteTiles() {
     new THREE.MeshStandardMaterial({ color, map: finish, roughness: .83 }));
 }
 
+function timberMaterial(vertical = false) {
+  const map = canvasTexture(1024, 1024, ctx => {
+    ctx.fillStyle = '#965528';
+    ctx.fillRect(0, 0, 1024, 1024);
+    for (let x = 0; x < 1024; x += 32) {
+      const offset = vertical ? 0 : (x * 13) % 256;
+      const length = vertical ? 1024 : 256;
+      for (let y = -offset; y < 1024; y += length) {
+        ctx.fillStyle = ['#d69250', '#ce8744', '#e4a663', '#d89859', '#e4a15b'][Math.floor(Math.random() * 5)];
+        ctx.fillRect(x, y, 31, length - 1);
+        for (let k = 0; k < 30; k++) {
+          ctx.fillStyle = k % 2 ? '#85421720' : '#ffedbd23';
+          ctx.fillRect(x + Math.random() * 30, y + Math.random() * length, .8, Math.random() * length * .6);
+        }
+      }
+    }
+  });
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(4, vertical ? 1 : 4);
+  return new THREE.MeshStandardMaterial({ map, color: vertical ? '#d8b28d' : '#fff6e0', roughness: .52 });
+}
+
+function curtain(scene, x, y, z, width, height, folds, material) {
+  const fabric = new THREE.PlaneGeometry(width, height, folds * 10, 1);
+  const position = fabric.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    position.setZ(i, .105 * Math.sin(i % (10 * folds + 1) * Math.PI / 5));
+  }
+  fabric.computeVertexNormals();
+  mesh(scene, fabric, material, x, y, z, 1, 1, 1);
+}
+
+function assemblyRoom(images) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#dcebf1');
+  const mat = palette();
+  const timber = timberMaterial(true);
+  const white = mat('#faf8ed');
+  const frame = mat('#3d4140');
+  const brass = mat('#c38b45');
+  const velvet = mat('#a11126');
+  const glow = new THREE.MeshBasicMaterial({ color: '#fff3d3', toneMapped: false });
+  const sky = new THREE.HemisphereLight('#fff8ef', '#e1c09d', 1.94);
+  const sun = new THREE.DirectionalLight('#fff0d8', 2.45);
+  sun.position.set(-26, 18, 9);
+  sun.castShadow = true;
+  const resolution = matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
+  sun.shadow.mapSize.set(resolution, resolution);
+  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 22, bottom: -22, near: 1, far: 70 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = .028;
+  sun.shadow.bias = -.0003;
+  const fill = new THREE.DirectionalLight('#ffe1b4', .85);
+  fill.position.set(4, 9, 12);
+  scene.add(sky, sun, fill);
+
+  box(scene, timberMaterial(), 0, -.1, 0, 30, .2, 36);
+  box(scene, timber, 0, 5, -18, 30, 10, .2);
+  box(scene, timber, 0, 5, 18, 30, 10, .2);
+  box(scene, timber, 15, 3.1, 0, .2, 6.2, 36);
+  box(scene, white, 15, 8.1, 0, .2, 3.8, 36);
+  box(scene, timber, -15, .45, 0, .22, .9, 36);
+  box(scene, white, -15, 9, 0, .22, 2, 36);
+  const exterior = new THREE.Group();
+  box(exterior, mat('#a4b58d'), -25, -.23, 0, 20, .2, 42);
+  for (let i = 0; i < 9; i++) {
+    const z = i * 4 - 16;
+    tree(exterior, mat, -20 - i % 2, z, 1.6, i + 2);
+    box(exterior, mat('#d9dedf'), -30, 4, z, 5, 9 + i % 4 * 2, 3.9);
+  }
+  for (let z = -18; z <= 18; z += 2) {
+    box(scene, frame, -15, 4.45, z, .16, 7.1, .09).userData.shadowCaster = true;
+    if (z % 6 === 0) box(scene, white, -14.92, 4.5, z, .36, 9, .36).userData.shadowCaster = true;
+  }
+  for (const y of [.9, 2.2, 5.7, 8]) {
+    box(scene, frame, -15, y, 0, .16, .11, 36).userData.shadowCaster = true;
+  }
+  const ceiling = new THREE.Group();
+  box(ceiling, white, 0, 10.1, 0, 30, .2, 36);
+  for (let z = -15; z <= 15; z += 6) {
+    box(ceiling, white, 0, 9.7, z, 30, .6, .42);
+    for (const x of [-10, -4, 4, 10]) {
+      box(ceiling, frame, x, 9.32, z, 2.8, .16, .38);
+      box(ceiling, glow, x, 9.22, z, 2.7, .06, .33);
+    }
+  }
+
+  // Raised stage and pleated proscenium, facing the entrance.
+  box(scene, timber, 0, .65, -16, 20, 1.3, 4);
+  box(scene, brass, 0, 1.31, -16, 20.15, .12, 4.12);
+  curtain(scene, 0, 5.1, -17.5, 18, 7.5, 36, mat('#ddbe98'));
+  curtain(scene, 0, 8.42, -16.76, 20, 1.28, 44, velvet);
+  const blockers = [{ x: 0, z: -16, halfW: 10.1, halfD: 2.1 }];
+  for (const side of [-1, 1]) {
+    curtain(scene, side * 9, 4.6, -17.1, 2, 6.5, 6, velvet);
+    box(scene, frame, side * 12.5, 7, -17.5, .95, 1.62, .8);
+    for (let i = 0; i < 7; i++) {
+      box(scene, timber, side * (10.2 + .39 * i), (7 - i) * .095, -15.3, .4, (7 - i) * .19, 2.5);
+    }
+    blockers.push({ x: side * 11.4, z: -15.3, halfW: 1.45, halfD: 1.3 });
+    for (let i = 0; i < 3; i++) {
+      box(scene, brass, side * (10.12 + 1.22 * i), 1.77 - .61 * i, -14.1, .06, 1.13, .06);
+    }
+    box(scene, brass, side * 11.34, 1.71, -14.1, 2.83, .075, .075).rotation.z = -side * .46;
+  }
+  const prints = [];
+  box(scene, frame, 0, 4.35, -15.5, 13.64, 4.78, .16);
+  prints.push(graphic(scene, 0, 4.35, -15.4, 13.5, 4.64, 1280, 440, ctx => studioTitle(ctx, images[3])));
+  for (const x of [-5, -2, 2, 5]) {
+    box(scene, frame, x, 6.9, -15.28, .05, .45, .44);
+    box(scene, glow, x, 7.1, -15.03, 1.2, .09, .13);
+  }
+  for (const [z, draw] of [[-9, geographyBoard], [0, ctx => processBoard(ctx, images)], [9, comparisonBoard]]) {
+    const width = z === 0 ? 8 : 6;
+    box(scene, frame, 14.8, 3.28, z, .13, 3.59, width + .14);
+    const panel = graphic(scene, 14.72, 3.28, z, width, 3.45, z === 0 ? 1440 : 960, 560, draw);
+    panel.rotation.y = -Math.PI / 2;
+    prints.push(panel);
+    box(scene, glow, 14.52, 5.26, z, .13, .09, width * .78);
+  }
+
+  const tables = [];
+  const models = [];
+  const accents = ['#39739a', '#35836d', '#aa673a', '#853f61'];
+  for (const [row, name] of hallClasses.entries()) {
+    const z = -9 + row * 6.4;
+    for (const [column, x] of [-10.6, -4.25, 4.25, 10.6].entries()) {
+      const number = column + 1;
+      const index = exhibits.findIndex(item => item.className === name && item.group === number);
+      const project = exhibits[index];
+      const bounds = { x, z, halfW: 2.38, halfD: 1.46 };
+      blockers.push(bounds);
+      for (const dx of [-2.14, 2.14]) {
+        for (const dz of [-1.24, 1.24]) {
+          box(scene, white, x + dx, .49, z + dz, .09, .98, .09).userData.shadowCaster = true;
+        }
+      }
+      box(scene, white, x, .995, z, 4.76, .11, 2.92).userData.shadowCaster = true;
+      box(scene, white, x, .82, z + 1.38, 4.62, .27, .07);
+      const info = project ?? { className: name, group: number, accent: accents[row], title: '待展出', titleEn: 'Awaiting display' };
+      const plaque = graphic(scene, x, 1.055, z + 1.22, 1.26, .405, 768, 256, ctx => tableLabel(ctx, info));
+      plaque.rotation.x = -Math.PI / 2;
+      graphic(scene, x, .837, z + 1.421, 1.45, .275, 580, 110, ctx => {
+        ctx.fillStyle = accents[row];
+        ctx.fillRect(0, 0, 580, 110);
+        ctx.fillStyle = 'white';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 71px sans-serif';
+        ctx.fillText(local(`${name} 第 ${number} 組`, `${name} · Group ${number}`), 290, 80);
+      });
+      if (!project) continue;
+      box(scene, mat('#bba789'), x, 1.073, z - .18, 3.98, .04, 2.17);
+      const { group } = makeDistrict(project, false, mat);
+      group.scale.setScalar(.029);
+      group.position.set(x, 1.096, z - .18);
+      group.traverse(object => { if (object.isMesh) object.userData.shadowCaster = true; });
+      models.push(group);
+      const clickSurface = box(scene, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), x, 1.47, z, 4.76, 1.1, 2.92);
+      clickSurface.userData.exhibit = plaque.userData.exhibit = index;
+      tables[index] = { ...bounds, plaque, clickSurface, index };
+    }
+  }
+  batchRepeatedMeshes(scene);
+  batchRepeatedMeshes(exterior);
+  scene.add(ceiling, exterior, ...models);
+  scene.traverse(object => {
+    if (!object.isMesh) return;
+    object.castShadow = !!object.userData.shadowCaster;
+    object.receiveShadow = !object.material.transparent;
+  });
+  function setNight(night) {
+    scene.background.set(night ? '#192942' : '#dcebf1');
+    sky.intensity = night ? .53 : 1.94;
+    sun.intensity = night ? .13 : 2.45;
+    fill.intensity = night ? 1.35 : .85;
+    for (const panel of prints) panel.material.color.set(night ? '#c2bdaf' : '#ffffff');
+  }
+  return {
+    scene, tables, ceiling, exterior, setNight, blockers,
+    bounds: { x: 14.55, z: 17.65 },
+    start: { x: 0, z: 16.45, yaw: 0, pitch: -.018 },
+    frame: { x: 0, z: 0, width: 34, depth: 41 },
+    nearbyDistance: 3.55,
+  };
+}
+
+
 export function makeHall(processImages) {
+  if (assembly) return assemblyRoom(processImages);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#e7edee');
   const mat = palette();
