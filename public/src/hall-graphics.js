@@ -1,17 +1,18 @@
 import { assembly, className, exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js';
 import { local } from './language.js';
-import { layoutExample, processSteps } from './process-steps.js';
+import { buildingExample, layoutExample, processSteps } from './process-steps.js';
 
 const font = '"Microsoft JhengHei", "PingFang TC", "Noto Sans HK", sans-serif';
 const plotColour = Object.fromEntries(landUses.map(item => [item.id, item.colour]));
 const featureColour = Object.fromEntries(planFeatures.map(item => [item.id, item.colour]));
 const tableGroup = exhibit => local(groupLabel(exhibit), groupLabelEn(exhibit));
-const featured = exhibits.find(item => item.group === 4) ?? exhibits[0];
+const featured = exhibits.find(item => item.className === '2D' && item.group === 4) ?? exhibits.find(item => item.group === 4) ?? exhibits[0];
 const processImages = [
   new URL(`../photos/${featured.id}-model.webp`, import.meta.url).href,
   layoutExample,
   new URL('../images/pencil-concepts.webp', import.meta.url).href,
   new URL('../images/yuen-long-satellite.webp', import.meta.url).href,
+  buildingExample,
 ];
 let processPhotos;
 
@@ -148,8 +149,8 @@ export function studioTitle(ctx, satellite) {
     label(ctx, local('元朗市中心衛星圖 · 教育路一帶', 'Central Yuen Long satellite view · Kau Yuk Road area'), mapX, 365, 19, '#4c636f', 600, mapWidth);
   }
   const lines = local(
-    ['同學記錄道路、樓宇同公共空間，', '再用實地觀察所得規劃社區。'],
-    ['Students surveyed streets, buildings and public spaces.', 'Their field observations shaped the neighbourhood plans.']
+    ['同學記錄道路、樓宇及公共空間的分佈，', '用實地觀察所得的數據作為參考，再重新規劃社區。'],
+    ['Students surveyed streets, buildings and public spaces.', 'They used the field data to redesign the neighbourhood.']
   );
   lines.forEach((line, i) => label(ctx, line, mapX, 392 + i * 24, 20, '#465e69', 500, mapWidth));
 }
@@ -169,7 +170,7 @@ export function geographyBoard(ctx) {
     ctx.fillRect(725, 190 + i * 40, 18, 14);
     label(ctx, local(item.zh, item.en), 756, 204 + i * 40, local(26, 22), '#344c58', 500, 171);
   }
-  label(ctx, local(`第 ${exhibit.group} 組布局示意`, `Group ${exhibit.group} site plan`), 42, 530, 23, '#4c636f');
+  label(ctx, local(`${groupLabel(exhibit)} 布局示意`, `${groupLabelEn(exhibit)} site plan`), 42, 530, 23, '#4c636f');
 }
 
 export function steamBoard(ctx) {
@@ -279,7 +280,7 @@ export function heightsBoard(ctx) {
   }
 }
 
-export function processBoard(ctx, [model, digital, sketch] = []) {
+export function processBoard(ctx, [model, digital, sketch, , building] = []) {
   frame(ctx, 1440, 560);
   label(ctx, local('製作流程', 'Design Process'), 46, 81, 52, '#233741', 800);
   label(ctx, local('由草稿到實體模型', 'From sketch to physical model'), 49, 128, 30, '#4c636f');
@@ -297,6 +298,8 @@ export function processBoard(ctx, [model, digital, sketch] = []) {
     } else if (i === 1 && digital) {
       // The design canvas is the relevant portion of the supplied editor screenshot.
       ctx.drawImage(digital, 490, 342, 895, 468, x, y, imageW, imageH);
+    } else if (i === 2 && building) {
+      ctx.drawImage(building, 100, 60, 1640, 855, x, y, imageW, imageH);
     } else if (i === 3 && model) {
       const sourceHeight = model.width * imageH / imageW;
       ctx.drawImage(model, 0, (model.height - sourceHeight) / 2, model.width, sourceHeight, x, y, imageW, imageH);

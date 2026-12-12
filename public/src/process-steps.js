@@ -14,3 +14,5 @@ export const processSteps = [
 ];
 
 export const layoutExample = new URL('../images/district-design-example.png', import.meta.url).href;
+
+export const buildingExample = new URL('../images/tinkercad-building.png', import.meta.url).href;

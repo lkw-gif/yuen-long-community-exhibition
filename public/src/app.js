@@ -1,7 +1,7 @@
-import { assembly, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
+import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { local } from './language.js';
 import { mountFullscreen } from './fullscreen.js';
-import { layoutExample, processSteps } from './process-steps.js';
+import { buildingExample, layoutExample, processSteps } from './process-steps.js';
 
 const get = id => document.getElementById(id);
 const classTitle = local(`${className} 班作品展`, `Class ${className} Exhibition`);
@@ -13,11 +13,26 @@ document.querySelector('meta[name="description"]').content = local(
   `參觀${title}，再行入同學設計嘅元朗街區。`,
   `Explore the ${title} and walk through student-designed neighbourhoods in Yuen Long.`
 );
-const destination = new URL(location.href);
-if (assembly) destination.searchParams.delete('room');
-else destination.searchParams.set('room', 'assembly');
-get('room-link').href = destination.href;
-get('room-link').textContent = assembly ? local('班別展館', 'Class Gallery') : hallTitle;
+const roomLink = get('room-link');
+if (assembly) {
+  const links = hallClasses.map(name => {
+    const link = document.createElement('a');
+    const ready = classes.includes(name);
+    link.className = 'text-button class-link';
+    link.href = new URL(ready ? `?class=${name}` : `?room=assembly&row=${name}`, location.href).href;
+    link.textContent = name;
+    link.title = ready ? local(`${name} 班展館`, `Class ${name} gallery`) :
+      local(`${name} 班展枱（待展出）`, `Class ${name} tables (awaiting display)`);
+    link.setAttribute('aria-label', link.title);
+    if (ready) link.classList.add('exhibiting');
+    if (!ready && new URLSearchParams(location.search).get('row') === name) link.setAttribute('aria-current', 'page');
+    return link;
+  });
+  roomLink.replaceWith(...links);
+} else {
+  roomLink.href = new URL('?room=assembly', location.href).href;
+  roomLink.textContent = hallTitle;
+}
 for (const link of document.querySelectorAll('.language-link')) {
   const url = new URL(link.href);
   url.search = location.search;
@@ -79,16 +94,18 @@ for (const [i, [zhTitle, enTitle, zhBody, enBody]] of processSteps.entries()) {
   const description = document.createElement('p');
   description.textContent = local(zhBody, enBody);
   item.append(title, description);
-  if (i === 1) {
+  if (i === 1 || i === 2) {
     const figure = document.createElement('figure');
     const screenshot = document.createElement('img');
-    screenshot.src = layoutExample;
+    screenshot.src = i === 2 ? buildingExample : layoutExample;
     screenshot.loading = 'lazy';
-    screenshot.width = 1908;
-    screenshot.height = 967;
-    screenshot.alt = local('元朗街區設計工具嘅畫面，顯示道路、地塊同建築位置。', 'Yuen Long’s site-planning tool showing roads, plots and building locations.');
+    screenshot.width = i === 2 ? 1912 : 1908;
+    screenshot.height = i === 2 ? 925 : 967;
+    screenshot.alt = i === 2 ? local('Tinkercad 工作平面上嘅高樓模型同尺寸標記。', 'A tower and its dimensions on the Tinkercad workplane.') :
+      local('元朗街區設計工具嘅畫面，顯示道路、地塊同建築位置。', 'Yuen Long’s site-planning tool showing roads, plots and building locations.');
     const caption = document.createElement('figcaption');
-    caption.textContent = local('「元朗街區」電子版規劃介面', 'The Yuen Long digital site-planning interface');
+    caption.textContent = i === 2 ? local('用 Tinkercad 設計建築物', 'Building design in Tinkercad') :
+      local('「元朗街區」電子版規劃介面', 'The Yuen Long digital site-planning interface');
     figure.append(screenshot, caption);
     item.append(figure);
   }

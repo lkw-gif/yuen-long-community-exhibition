@@ -251,3 +251,10 @@ html.exhibition-expanded { overflow: hidden; }
   .site-bar { flex-wrap: wrap; }
   .header-actions { margin-left: auto; }
 }
+
+.class-link { text-decoration: none; background: white; min-width: 2.65rem; text-align: center; }
+.class-link.exhibiting { background: var(--forest); color: white; }
+.class-link[aria-current="page"] { border-color: #168cab; background: #d5eff8; }
+@media (max-width: 420px) {
+  .class-link { padding-inline: .5rem; min-width: 2.45rem; }
+}

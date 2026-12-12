@@ -580,7 +580,7 @@ function assemblyRoom(images) {
     box(scene, frame, x, 6.9, -15.28, .05, .45, .44);
     box(scene, glow, x, 7.1, -15.03, 1.2, .09, .13);
   }
-  for (const [z, draw] of [[-9, geographyBoard], [0, ctx => processBoard(ctx, images)], [9, comparisonBoard]]) {
+  for (const [z, draw] of [[-9, geographyBoard], [0, ctx => processBoard(ctx, images)]]) {
     const width = z === 0 ? 8 : 6;
     box(scene, frame, 14.8, 3.28, z, .13, 3.59, width + .14);
     const panel = graphic(scene, 14.72, 3.28, z, width, 3.45, z === 0 ? 1440 : 960, 560, draw);
@@ -591,9 +591,11 @@ function assemblyRoom(images) {
 
   const tables = [];
   const models = [];
+  const selectedRow = hallClasses.indexOf(new URLSearchParams(location.search).get('row'));
+  const rowZ = row => -9 + row * 6.4;
   const accents = ['#39739a', '#35836d', '#aa673a', '#853f61'];
   for (const [row, name] of hallClasses.entries()) {
-    const z = -9 + row * 6.4;
+    const z = rowZ(row);
     for (const [column, x] of [-10.6, -4.25, 4.25, 10.6].entries()) {
       const number = column + 1;
       const index = exhibits.findIndex(item => item.className === name && item.group === number);
@@ -648,7 +650,8 @@ function assemblyRoom(images) {
   return {
     scene, tables, ceiling, exterior, setNight, blockers,
     bounds: { x: 14.55, z: 17.65 },
-    start: { x: 0, z: 16.45, yaw: 0, pitch: -.018 },
+    start: selectedRow < 0 ? { x: 0, z: 16.45, yaw: 0, pitch: -.018 } :
+      { x: -4.25, z: rowZ(selectedRow) + 3.5, yaw: 0, pitch: -.29 },
     frame: { x: 0, z: 0, width: 34, depth: 41 },
     nearbyDistance: 3.55,
   };
