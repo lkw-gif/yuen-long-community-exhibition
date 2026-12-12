@@ -1,5 +1,6 @@
 import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { chapters, records, studentCount } from './making.js';
+import { ambience } from './ambience.js';
 import { local } from './language.js';
 import { mountFullscreen } from './fullscreen.js';
 import { buildingExample, layoutExample, processSteps } from './process-steps.js';
@@ -50,6 +51,13 @@ selector.addEventListener('change', () => {
 });
 const viewport = get('viewport');
 const stage = get('stage');
+const walk = ambience(get('music'), get('steps'));
+get('street-map').setAttribute('role','img');
+get('street-map').setAttribute('aria-label',local('社區地圖，箭嘴顯示所在位置和方向','Neighbourhood map with your position and heading'));
+let tourState = null;
+let seatTimer;
+let slideTimer;
+let playing = false;
 const photoDialog = get('photo-dialog');
 const recordDialog = get('record-dialog');
 const processDialog = get('process-dialog');
@@ -160,7 +168,16 @@ function update() {
   stage.dataset.lighting = !active && hallNight ? 'night' : 'day';
   get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : assembly ? hallTitle : local(`${className} 虛擬展館`, `Class ${className} Virtual Gallery`);
   get('orientation').hidden = !available;
-  get('scene-links').hidden = !available;
+  get('scene-links').hidden = !available || !!tourState;
+  get('guide-start').hidden = !!active || seated;
+  get('guide-bar').hidden = !available || !tourState;
+  get('audio-settings').hidden = !available && !get('audio-settings').querySelector('[aria-pressed=true]');
+  if (tourState) {
+    const { number, total, title, paused } = tourState;
+    get('guide-label').textContent = number + ' / ' + total + '  ·  ' + title;
+    get('guide-pause').textContent = paused ? local('繼續','Resume') : local('暫停','Pause');
+    get('guide-next').hidden = number === total;
+  }
   get('night-toggle').hidden = !!active;
   get('process-open').hidden = !!active;
   get('gallery-view').hidden = !assembly || !!active;
@@ -170,15 +187,17 @@ function update() {
   get('drive-view').hidden = !active;
   get('traffic-toggle').hidden = !active;
   get('traffic-toggle').setAttribute('aria-pressed', String(animateStreet));
-  get('touch-controls').hidden = !available || overhead || seated || !touch.matches;
+  get('touch-controls').hidden = !available || overhead || seated || !!tourState || !touch.matches;
   const seat = get('seat-action');
-  seat.hidden = !available || !seatAction || overhead || !!active || !!stage.querySelector('dialog[open]');
+  seat.hidden = !!tourState || !available || !seatAction || overhead || !!active || !!stage.querySelector('dialog[open]');
+  get('play-seated').hidden = seat.hidden || !seated;
   seat.textContent = seated ? local('企返起身', 'Stand up') : local('坐低欣賞', 'Sit down');
   get('scene-mode').textContent = !available ? local('相片參觀', 'Photos') : view === 'drive' ? local('街道駕駛', 'Driving') :
     active ? local('社區街景', 'Streetscape') : local('展館', 'Gallery');
   get('enter-street').disabled = !available;
   get('enter-street').textContent = active && street === selection ? local('繼續參觀', 'Continue exploring') : local('走入社區', 'Enter neighbourhood');
   if (!available) controlsText.textContent = local('作品相及平面布局', 'Project photos and plans');
+  else if (tourState) controlsText.textContent = local('拖動畫面可退出導賞', 'Drag to leave the tour');
   else if (overhead) controlsText.textContent = local('拖曳或用 Q、E 轉動俯瞰角度', 'Drag or use Q and E to orbit');
   else if (seated) controlsText.textContent = local('拖曳轉向 · 點相放大', 'Drag to look · Select a photo to enlarge');
   else if (seatAction && !touch.matches) controlsText.textContent = local('按 Enter 坐低欣賞畫廊', 'Press Enter to sit and enjoy the gallery');
@@ -190,7 +209,7 @@ function update() {
   for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['drive-view', 'drive'], ['overview', 'overview']]) {
     get(id).setAttribute('aria-pressed', String(view === mode));
   }
-  get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || processDialog.open || recordDialog.open;
+  get('nearby').hidden = !!tourState || near < 0 || !available || overhead || !!active || photoDialog.open || processDialog.open || recordDialog.open;
   if (near >= 0) get('nearby').textContent = local(`睇 ${groupText(exhibits[near])} 作品`, `View ${groupText(exhibits[near])}`);
   buttons.forEach((button, index) => { button.dataset.active = String(index === (street >= 0 ? street : selection)); });
 }
@@ -240,6 +259,11 @@ function openPhoto(index, opener = viewport) {
 }
 
 function fail3D() {
+  clearTimeout(seatTimer);
+  tourState = null;
+  seated = false;
+  seatAction = null;
+  get('street-map').hidden = true;
   available = false;
   viewport.dataset.ready = 'false';
   get('loading').hidden = true;
@@ -260,9 +284,14 @@ async function init() {
       import('./viewer.js'), import('./hall-graphics.js'),
     ]);
     viewer = createViewer(viewport, {
-      openRecord,
+      walk, openRecord,
+      tour(status) { tourState = status; update(); },
       seat(action, sitting) {
         if (sitting !== seated) announce(sitting ? local('已坐低欣賞畫廊', 'Seated facing the gallery') : local('已企返起身', 'Standing again'));
+        clearTimeout(seatTimer);
+        if (sitting && !seated) seatTimer = setTimeout(() => {
+          if (seated && available && !document.hidden && view !== 'overview' && !document.querySelector('dialog[open]')) startSlides();
+        }, 3000);
         seated = sitting;
         seatAction = action;
         update();
@@ -311,6 +340,17 @@ get('return-hall').addEventListener('click', () => {
   announce(local(`已返回${groupText(exhibits[group])}展枱`, `Returned to Group ${exhibits[group].group}'s table.`));
 });
 
+get('guide-start').onclick = () => {
+  view = 'walk';
+  viewer.startTour();
+  viewport.focus({preventScroll:true});
+};
+get('guide-pause').onclick = () => viewer.pauseTour();
+get('guide-next').onclick = () => viewer.nextStop();
+get('guide-stop').onclick = () => {
+  viewer.stopTour();
+  viewport.focus({preventScroll:true});
+};
 get('seat-action').addEventListener('click', () => {
   viewer.toggleSeat();
   viewport.focus({ preventScroll: true });
@@ -359,6 +399,7 @@ get('exhibit-image').addEventListener('error', () => {
 });
 get('process-open').addEventListener('click', () => {
   viewer?.resetInput();
+  clearTimeout(seatTimer);
   processDialog.showModal();
   update();
 });
@@ -368,9 +409,34 @@ touch.addEventListener('change', () => {
 });
 
 let recordIndex = 0;
+function playSlides(enabled) {
+  clearTimeout(slideTimer);
+  playing = enabled;
+  const play = get('slide-play');
+  play.setAttribute('aria-pressed', String(playing));
+  play.textContent = playing ? local('暫停播放','Pause') : local('自動播放','Play');
+  if (playing) slideTimer = setTimeout(() => {
+    if (!recordDialog.open || document.hidden) return playSlides(false);
+    stepRecord(1);
+  }, 5000);
+}
+function startSlides() {
+  openRecord(0);
+  playSlides(true);
+}
+get('play-seated').onclick = startSlides;
+get('slide-play').onclick = () => playSlides(!playing);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearTimeout(seatTimer);
+    if (playing) playSlides(false);
+  }
+});
 function openRecord(index) {
   viewer?.resetInput();
+  clearTimeout(seatTimer);
   recordIndex = index;
+  playSlides(playing);
   const { src, caption, chapter } = records[index];
   const students = index < studentCount;
   const people = local('學生製作點滴', 'Students at work');
@@ -423,7 +489,9 @@ recordDialog.onkeydown = event => {
 for (const dialog of [photoDialog, processDialog, recordDialog]) {
   dialog.querySelector('[data-dismiss]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    viewer?.resumeFrame();
     if (dialog === recordDialog) {
+      playSlides(false);
       if (!processDialog.open) viewport.focus({ preventScroll: true });
       update();
       return;

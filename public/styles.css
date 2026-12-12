@@ -260,3 +260,42 @@ html.exhibition-expanded { overflow: hidden; }
 @media (max-width: 420px) {
   .class-link { padding-inline: .5rem; min-width: 2.45rem; }
 }
+
+#guide-bar {
+  position: absolute; bottom: .8rem; left: 50%; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; align-items: center;
+  width: max-content; max-width: calc(100% - 1.3rem); padding: .5rem .65rem;
+  border-radius: .6rem; background: #103246f2; color: white; font-size: .88rem;
+}
+#guide-label { text-align: center; padding-inline: .3rem; }
+#guide-bar button, #audio-settings button, #slide-play, #record-switch {
+  padding: .48rem .65rem; border-radius: .35rem; border: 1px solid var(--line); font-weight: 650;
+  background: white; color: #164d62; min-height: 2.35rem;
+}
+#audio-settings { display: flex; gap: .36rem; margin-left: auto; white-space: nowrap; }
+#audio-settings button { padding-inline: .54rem; }
+#audio-settings button::before { content: '○ '; }
+#audio-settings button[aria-pressed=true]::before { content: '● '; }
+#audio-settings button[aria-pressed=true], #slide-play[aria-pressed=true] { background: #164d62; color: white; }
+#play-seated { left: .8rem; transform: none; }
+#street-map {
+  position: absolute; bottom: .8rem; right: .8rem; width: clamp(114px, 27%, 198px);
+  aspect-ratio: 396 / 210; box-sizing: content-box; border: 3px solid white; border-radius: 5px;
+  box-shadow: 0 2px 14px #08223555; pointer-events: none; background: white;
+}
+#street-map canvas { position: static; border-radius: 3px; }
+#street-map i {
+  position: absolute; width: 21px; height: 21px; background: #093754;
+  border: 2px solid white; border-radius: 50%; box-shadow: 0 1px 5px #162635aa;
+}
+#street-map i::before {
+  content: ''; position: absolute; inset: 2px 3px 3px;
+  background: #ffdf65; clip-path: polygon(50% 0,100% 100%,50% 74%,0 100%);
+}
+@media(max-width: 740px) {
+  #scene-mode { display:none; }
+  #audio-settings button { padding-inline: .38rem; font-size: .8rem; }
+  #guide-label { width: 100%; }
+  #play-seated { right: auto; }
+  .stage-foot { gap: .35rem; }
+}

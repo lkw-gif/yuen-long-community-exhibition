@@ -1,3 +1,6 @@
+import { guide } from './guide.js';
+import { drawPlan } from './hall-graphics.js';
+import { SIZE } from './exhibits.js';
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { disposeScene, makeHall, makeStreet } from './scenes.js';
@@ -55,11 +58,36 @@ export function createViewer(viewport, events, processImages) {
   let request = 0;
   let lastNearby = -2;
   let standingPose;
+  let tour;
+  let tourWake;
+  const map = viewport.querySelector('#street-map');
+  const marker = map.querySelector('i');
+  function stopTour() {
+    if (!tour) return;
+    clearTimeout(tourWake);
+    tour = null;
+    events.tour(null);
+    schedule();
+  }
+  function startTour() {
+    if (inStreet) return;
+    reset();
+    tour = guide(state, pose, events.tour);
+    schedule();
+  }
+  function updateMap() {
+    // Match the 2.5% horizontal inset in drawPlan (same pixel inset on both axes).
+    const x = 50 + 95 * pose.x / SIZE.width;
+    const z = 50 + (100 - 5 * SIZE.width / SIZE.depth) * pose.z / SIZE.depth;
+    marker.style.left = x + '%';
+    marker.style.top = z + '%';
+    marker.style.transform = 'translate(-50%,-50%) rotate(' + pose.yaw + 'rad)';
+  }
   let lastSeatAction;
   let wasSeated = false;
 
   function seatAction() {
-    if (overview || !state.benches) return null;
+    if (tour || overview || !state.benches) return null;
     if (standingPose) return 'stand';
     return nearbyBench(state.benches, pose) ? 'sit' : null;
   }
@@ -248,22 +276,33 @@ export function createViewer(viewport, events, processImages) {
 
   function frame(now) {
     request = 0;
+    clearTimeout(tourWake);
+    const touring = tour && !tour.paused && !document.hidden && !document.querySelector('dialog[open]');
     const receivingInput = held.size > 0 || stick.forward !== 0 || stick.strafe !== 0;
     if (!receivingInput && traffic && animateStreet && last && now - last < 27) {
       schedule();
       return;
     }
     const elapsed = last ? Math.min(.041, (now - last) / 1000) : 1 / 60;
-    if (receivingInput) navigate(elapsed);
+    const prevX = pose.x, prevZ = pose.z;
+    if (touring) {
+      if (!tour.advance(last ? Math.min(.25, (now - last) / 1000) : elapsed)) stopTour();
+    } else if (receivingInput) navigate(elapsed);
     else moving = false;
+    if (inStreet) updateMap();
+    if (!driving && !overview && !standingPose) {
+      const walked = Math.hypot(pose.x - prevX, pose.z - prevZ);
+      if (walked > .001 && walked < 1.6) events.walk(walked);
+    }
     if (traffic && animateStreet) traffic.step(elapsed, driving ? pose : undefined);
     positionCamera();
     renderer.render(state.scene, camera);
     events.heading(overview ? azimuth : pose.yaw);
     updateNearby();
-    const active = receivingInput || (traffic && animateStreet && !document.hidden);
+    const active = touring || receivingInput || (traffic && animateStreet && !document.hidden);
     last = active ? now : 0;
-    if (active) schedule();
+    if (touring && tour?.resting) tourWake = setTimeout(schedule, 200);
+    else if (active) schedule();
   }
 
   function resize() {
@@ -285,6 +324,11 @@ export function createViewer(viewport, events, processImages) {
     avatar = makeAvatar();
     state.scene.add(avatar.group, avatar.shadow);
     inStreet = !!exhibit;
+    map.hidden = !inStreet;
+    if (exhibit) {
+      const canvas = map.querySelector('canvas');
+      drawPlan(canvas.getContext('2d'), exhibit, canvas.width, canvas.height);
+    }
     paths = exhibit ? roadPaths(exhibit) : undefined;
     traffic = paths ? createTraffic(state.scene, paths, state.bounds, state.blockers) : undefined;
     playerCar = exhibit ? makeCar('#386b83') : undefined;
@@ -294,6 +338,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function reset() {
+    stopTour();
     resetInput();
     standingPose = undefined;
     pose = { ...state.start };
@@ -307,6 +352,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function focusTable(index) {
+    stopTour();
     const table = state.tables[index];
     if (!table) return;
     resetInput();
@@ -354,7 +400,7 @@ export function createViewer(viewport, events, processImages) {
     });
   }
   on(viewport, 'pointerdown', event => {
-    if (event.target.closest('button, .joystick') || event.button !== 0 || suspended || dragging) return;
+    if (event.target.closest('button, .joystick, #guide-bar') || event.button !== 0 || suspended || dragging) return;
     viewport.focus({ preventScroll: true });
     viewport.setPointerCapture(event.pointerId);
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, travel: 0 };
@@ -368,6 +414,7 @@ export function createViewer(viewport, events, processImages) {
     dragging.x = event.clientX;
     dragging.y = event.clientY;
     if (dragging.travel < 5) return;
+    stopTour();
     if (overview) azimuth -= dx * .006;
     else {
       if (driving) driveLook = THREE.MathUtils.clamp(driveLook + dx * .0041, -1.65, 1.65);
@@ -400,6 +447,7 @@ export function createViewer(viewport, events, processImages) {
     const key = event.key.toLowerCase();
     const direction = directionFromKey.get(key);
     if (direction) {
+      stopTour();
       if (standingPose && !direction.startsWith('turn-')) { event.preventDefault(); return; }
       if (overview && !direction.startsWith('turn-')) return;
       event.preventDefault();
@@ -436,6 +484,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function destroy() {
+    clearTimeout(tourWake);
     resetInput();
     cancelAnimationFrame(request);
     bindings.abort();
@@ -446,6 +495,10 @@ export function createViewer(viewport, events, processImages) {
   }
 
   return {
+    startTour, stopTour,
+    pauseTour() { tour?.pause(); schedule(); },
+    nextStop() { if (tour && !tour.next()) stopTour(); schedule(); },
+    resumeFrame: schedule,
     load, focusTable, reset, resetInput, destroy, toggleSeat,
     visitGallery() {
       if (!state.galleryPanels) return;
@@ -462,6 +515,7 @@ export function createViewer(viewport, events, processImages) {
       schedule();
     },
     setView(mode) {
+      stopTour();
       resetInput();
       if (mode === 'drive' && !driving) {
         driveLook = 0;

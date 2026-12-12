@@ -60,6 +60,7 @@
             </div>
             <div class="orientation" id="orientation" hidden aria-hidden="true"><span>N</span><span id="needle">◆</span></div>
             <div class="scene-links" id="scene-links" hidden>
+              <button class="floating-button" type="button" id="guide-start" hidden><span class="zh">自動導賞</span><span class="en">Guided tour</span></button>
               <button class="floating-button night-toggle" id="night-toggle" type="button" aria-pressed="false" hidden><span class="night-icon" aria-hidden="true">☾</span> <span class="zh" lang="zh-Hant-HK">夜間模式</span> <span class="en" lang="en">Night mode</span></button>
               <button class="floating-button process-open" id="gallery-view" type="button" hidden><span class="zh">製作畫廊</span><span class="en">Gallery</span></button>
               <button class="floating-button process-open" id="process-open" type="button" aria-haspopup="dialog" hidden><span class="zh" lang="zh-Hant-HK">製作流程</span> <span class="en" lang="en">Design process</span></button>
@@ -67,14 +68,26 @@
               <button class="floating-button" id="current-photos" type="button" hidden><span class="zh" lang="zh-Hant-HK">作品相片</span> <span class="en" lang="en">Project photos</span></button>
               <button class="floating-button" id="traffic-toggle" type="button" aria-pressed="true" hidden><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></button>
             </div>
+            <div id="street-map" hidden><canvas width="396" height="210"></canvas><i></i></div>
+            <div id="guide-bar" hidden>
+              <strong id="guide-label" aria-live="polite"></strong>
+              <button type="button" id="guide-pause"></button>
+              <button type="button" id="guide-next"><span class="zh">下一站</span><span class="en">Next</span></button>
+              <button type="button" id="guide-stop"><span class="zh">退出</span><span class="en">Exit</span></button>
+            </div>
             <div id="touch-controls" class="joystick" aria-hidden="true" hidden>
               <span class="joystick-thumb"></span>
             </div>
+            <button class="floating-button nearby" id="play-seated" type="button" hidden><span class="zh">播放相片</span><span class="en">Slideshow</span></button>
             <button class="floating-button nearby" id="seat-action" type="button" hidden></button>
             <button class="floating-button nearby" id="nearby" type="button" hidden></button>
           </div>
           <footer class="stage-foot">
             <p id="controls-text"><span class="key-set"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span><span class="zh" lang="zh-Hant-HK">移動</span> <span class="en" lang="en">Move</span></span><span class="control-separator" aria-hidden="true"></span><span><span class="zh" lang="zh-Hant-HK">拖曳轉向</span> <span class="en" lang="en">Drag to look</span></span></p>
+            <div id="audio-settings">
+              <button type="button" id="music" aria-pressed="false"></button>
+              <button type="button" id="steps" aria-pressed="false"></button>
+            </div>
             <span id="scene-mode"><span class="zh" lang="zh-Hant-HK">展館</span> <span class="en" lang="en">Gallery</span></span>
           </footer>
         </section>
@@ -131,7 +144,7 @@
         <span id="record-count" aria-live="polite"></span>
         <button type="button" id="record-next"><span class="zh">下一張</span><span class="en">Next</span></button>
       </div>
-      <div class="dialog-actions"><button type="button" id="record-switch"></button></div>
+      <div class="dialog-actions"><button type="button" id="slide-play" aria-pressed="false"></button><button type="button" id="record-switch"></button></div>
     </dialog>
 
     <dialog id="process-dialog" class="process-dialog" aria-labelledby="process-title">
