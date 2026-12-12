@@ -1,7 +1,7 @@
 export const WALK_SPEED = { hall: 3.6, street: 7.2 };
 
 export function passable(bounds, blockers, x, z, radius) {
-  return Math.abs(x) <= bounds.x - radius && Math.abs(z) <= bounds.z - radius &&
+  return Math.abs(x) <= bounds.x - radius && Math.abs(z - (bounds.centerZ ?? 0)) <= bounds.z - radius &&
     blockers.every(block => Math.abs(x - block.x) >= block.halfW + radius || Math.abs(z - block.z) >= block.halfD + radius);
 }
 

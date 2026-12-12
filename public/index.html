@@ -61,6 +61,7 @@
             <div class="orientation" id="orientation" hidden aria-hidden="true"><span>N</span><span id="needle">◆</span></div>
             <div class="scene-links" id="scene-links" hidden>
               <button class="floating-button night-toggle" id="night-toggle" type="button" aria-pressed="false" hidden><span class="night-icon" aria-hidden="true">☾</span> <span class="zh" lang="zh-Hant-HK">夜間模式</span> <span class="en" lang="en">Night mode</span></button>
+              <button class="floating-button process-open" id="gallery-view" type="button" hidden><span class="zh">製作畫廊</span><span class="en">Gallery</span></button>
               <button class="floating-button process-open" id="process-open" type="button" aria-haspopup="dialog" hidden><span class="zh" lang="zh-Hant-HK">製作流程</span> <span class="en" lang="en">Design process</span></button>
               <button class="floating-button" id="return-hall" type="button" hidden><span class="zh" lang="zh-Hant-HK">返回展枱</span> <span class="en" lang="en">Back to gallery</span></button>
               <button class="floating-button" id="current-photos" type="button" hidden><span class="zh" lang="zh-Hant-HK">作品相片</span> <span class="en" lang="en">Project photos</span></button>
@@ -117,10 +118,29 @@
       </div>
     </dialog>
 
+    <dialog id="record-dialog" aria-labelledby="record-heading">
+      <div class="dialog-head">
+        <div><p id="record-section" class="dialog-group"></p><h2 id="record-heading"></h2></div>
+        <button type="button" class="close-button" data-dismiss>×</button>
+      </div>
+      <figure><img id="record-photo" alt=""></figure>
+      <p class="exhibit-summary" id="record-caption"></p>
+      <div class="photo-navigation">
+        <button type="button" id="record-prev"><span class="zh">上一張</span><span class="en">Previous</span></button>
+        <span id="record-count" aria-live="polite"></span>
+        <button type="button" id="record-next"><span class="zh">下一張</span><span class="en">Next</span></button>
+      </div>
+      <div class="dialog-actions"><button type="button" id="record-switch"></button></div>
+    </dialog>
+
     <dialog id="process-dialog" class="process-dialog" aria-labelledby="process-title">
       <div class="dialog-head">
         <h2 id="process-title"><span class="zh" lang="zh-Hant-HK">由草稿到實體模型</span> <span class="en" lang="en">From Sketch to Physical Model</span></h2>
         <button class="close-button" data-dismiss type="button" aria-label="關閉製作流程">×</button>
+      </div>
+      <div id="record-links" class="photo-navigation" hidden>
+        <button type="button" id="students"><span class="zh">學生製作點滴</span><span class="en">Students at work</span></button>
+        <button type="button" id="models"><span class="zh">作品製作過程</span><span class="en">Model stages</span></button>
       </div>
       <ol id="process-steps" class="process-steps"></ol>
     </dialog>

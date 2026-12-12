@@ -1,3 +1,4 @@
+import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { disposeScene, makeHall, makeStreet } from './scenes.js';
 import { move, passable, WALK_SPEED } from './navigation.js';
@@ -82,7 +83,7 @@ export function createViewer(viewport, events, processImages) {
         if (!passable(state.bounds, state.blockers, pose.x + backwardsX * (offset + .18), pose.z + backwardsZ * (offset + .18), .15)) break;
       }
       const x = THREE.MathUtils.clamp(pose.x + backwardsX * offset, -state.bounds.x, state.bounds.x);
-      const z = THREE.MathUtils.clamp(pose.z + backwardsZ * offset, -state.bounds.z, state.bounds.z);
+      const z = THREE.MathUtils.clamp(pose.z + backwardsZ * offset, (state.bounds.centerZ ?? 0) - state.bounds.z, (state.bounds.centerZ ?? 0) + state.bounds.z);
       camera.position.set(x, floor + (driving ? 2.68 : inStreet ? 2.45 : 2.68) + offset * .27, z);
       camera.lookAt(pose.x - backwardsX * 1.8, floor + 1.43 + pose.pitch * 2.2, pose.z - backwardsZ * 1.8);
     } else if (!overview) {
@@ -272,8 +273,16 @@ export function createViewer(viewport, events, processImages) {
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
     ray.setFromCamera(pointer, camera);
     const candidates = state.tables.flatMap(table => [table.plaque, table.clickSurface]);
+    if (state.galleryPanels) candidates.push(...state.galleryPanels);
     const [hit] = ray.intersectObjects(candidates, false);
-    if (hit) events.select(hit.object.userData.exhibit);
+    if (!hit) return;
+    const { record, exhibit } = hit.object.userData;
+    if (record === undefined) events.select(exhibit);
+    else {
+      const offset = record >= studentCount ? Number(hit.uv.x > .5) :
+        Math.min(2, Math.floor(hit.uv.x * 3)) + (hit.uv.y < .48 ? 3 : 0);
+      events.openRecord(record + offset);
+    }
   }
 
   const resizeObserver = new ResizeObserver(resize);
@@ -385,6 +394,13 @@ export function createViewer(viewport, events, processImages) {
 
   return {
     load, focusTable, reset, resetInput, destroy,
+    visitGallery() {
+      if (!state.galleryPanels) return;
+      reset();
+      const distance = Math.min(25, Math.max(10, 14.8 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360))));
+      pose = { x: 0, z: 29.6 - distance, yaw: Math.PI, pitch: Math.atan(1.45 / distance) };
+      schedule();
+    },
     setHallNight(enabled) {
       hallNight = enabled;
       if (!state.setNight) return;

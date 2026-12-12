@@ -1,3 +1,4 @@
+import { chapters, records, studentCount } from './making.js';
 import { assembly, className, exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js';
 import { local } from './language.js';
 import { buildingExample, layoutExample, processSteps } from './process-steps.js';
@@ -14,6 +15,8 @@ const processImages = [
   new URL('../images/yuen-long-satellite.webp', import.meta.url).href,
   buildingExample,
 ];
+export const galleryOffset = processImages.length;
+if (assembly) processImages.push(...records.map(item => item.src));
 let processPhotos;
 
 export function prepareProcessBoard() {
@@ -347,4 +350,29 @@ export function tableLabel(ctx, exhibit) {
   ctx.fillRect(0, 0, 18, 256);
   label(ctx, tableGroup(exhibit), 43, 115, 68, '#304856', 800, 684);
   label(ctx, local(exhibit.title, exhibit.titleEn), 44, 190, 37, '#4c6571', 580, 683);
+}
+
+export function galleryPrint(ctx, chapter, images, side) {
+  const ink = '#143849';
+  ctx.fillStyle = '#fcfbf7';
+  ctx.fillRect(0, 0, 1200, 800);
+  label(ctx, '0' + (chapter + 1), 38, 102, 79, '#147a8b', 800);
+  label(ctx, chapters[chapter], 185, 100, 65, ink, 800, 960);
+  const start = side ? studentCount + chapter * 2 : chapter * 6;
+  const slots = side ? [[36,145,552,490],[612,145,552,490]] :
+    Array.from({length: 6}, (_, j) => [36 + j % 3 * 381, 137 + Math.floor(j / 3) * 282, 366, 273]);
+  slots.forEach(([x,y,w,h], j) => {
+    const photo = images[galleryOffset + start + j];
+    ctx.fillStyle = '#e8edec';
+    ctx.fillRect(x,y,w,h);
+    if (!photo) return;
+    const scale = Math.min(w/photo.width,h/photo.height);
+    const dw = scale*photo.width, dh = scale*photo.height;
+    ctx.drawImage(photo,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+  });
+  if (side) {
+    for (let i=0;i<2;i++) label(ctx, records[start+i].caption, 36+576*i, 719, 31, ink, 600, 550);
+  } else {
+    label(ctx, local('點選相片放大查看', 'Select a photograph to enlarge'), 36, 759, 32, ink, 600);
+  }
 }

@@ -1,6 +1,7 @@
+import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { assembly, hallClasses, SIZE, exhibits, world } from './exhibits.js';
-import { comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js';
+import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -512,11 +513,13 @@ function assemblyRoom(images) {
   const glow = new THREE.MeshBasicMaterial({ color: '#fff3d3', toneMapped: false });
   const sky = new THREE.HemisphereLight('#fff8ef', '#e1c09d', 1.94);
   const sun = new THREE.DirectionalLight('#fff0d8', 2.45);
-  sun.position.set(-26, 18, 9);
+  sun.position.set(-26, 18, 15);
+  sun.target.position.z = 6;
+  scene.add(sun.target);
   sun.castShadow = true;
   const resolution = matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
   sun.shadow.mapSize.set(resolution, resolution);
-  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 22, bottom: -22, near: 1, far: 70 });
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 25, bottom: -25, near: 1, far: 70 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias = .028;
   sun.shadow.bias = -.0003;
@@ -524,30 +527,30 @@ function assemblyRoom(images) {
   fill.position.set(4, 9, 12);
   scene.add(sky, sun, fill);
 
-  box(scene, timberMaterial(), 0, -.1, 0, 30, .2, 36);
+  box(scene, timberMaterial(), 0, -.1, 6, 30, .2, 48);
   box(scene, timber, 0, 5, -18, 30, 10, .2);
-  box(scene, timber, 0, 5, 18, 30, 10, .2);
-  box(scene, timber, 15, 3.1, 0, .2, 6.2, 36);
-  box(scene, white, 15, 8.1, 0, .2, 3.8, 36);
-  box(scene, timber, -15, .45, 0, .22, .9, 36);
-  box(scene, white, -15, 9, 0, .22, 2, 36);
+  box(scene, timber, 0, 5, 30, 30, 10, .2);
+  box(scene, timber, 15, 3.1, 6, .2, 6.2, 48);
+  box(scene, white, 15, 8.1, 6, .2, 3.8, 48);
+  box(scene, timber, -15, .45, 6, .22, .9, 48);
+  box(scene, white, -15, 9, 6, .22, 2, 48);
   const exterior = new THREE.Group();
-  box(exterior, mat('#a4b58d'), -25, -.23, 0, 20, .2, 42);
-  for (let i = 0; i < 9; i++) {
+  box(exterior, mat('#a4b58d'), -25, -.23, 6, 20, .2, 54);
+  for (let i = 0; i < 12; i++) {
     const z = i * 4 - 16;
     tree(exterior, mat, -20 - i % 2, z, 1.6, i + 2);
     box(exterior, mat('#d9dedf'), -30, 4, z, 5, 9 + i % 4 * 2, 3.9);
   }
-  for (let z = -18; z <= 18; z += 2) {
+  for (let z = -18; z <= 30; z += 2) {
     box(scene, frame, -15, 4.45, z, .16, 7.1, .09).userData.shadowCaster = true;
     if (z % 6 === 0) box(scene, white, -14.92, 4.5, z, .36, 9, .36).userData.shadowCaster = true;
   }
   for (const y of [.9, 2.2, 5.7, 8]) {
-    box(scene, frame, -15, y, 0, .16, .11, 36).userData.shadowCaster = true;
+    box(scene, frame, -15, y, 6, .16, .11, 48).userData.shadowCaster = true;
   }
   const ceiling = new THREE.Group();
-  box(ceiling, white, 0, 10.1, 0, 30, .2, 36);
-  for (let z = -15; z <= 15; z += 6) {
+  box(ceiling, white, 0, 10.1, 6, 30, .2, 48);
+  for (let z = -15; z <= 27; z += 6) {
     box(ceiling, white, 0, 9.7, z, 30, .6, .42);
     for (const x of [-10, -4, 4, 10]) {
       box(ceiling, frame, x, 9.32, z, 2.8, .16, .38);
@@ -591,6 +594,56 @@ function assemblyRoom(images) {
 
   const tables = [];
   const models = [];
+  // Two sets of photos share the same chapter numbers.
+  const galleryPanels = [];
+  for (let i = 0; i < 4; i++) {
+    const z = 9 + i * 5.45;
+    box(scene, frame, 14.8, 3, z, .13, 3.5, 5.16);
+    const panel = graphic(scene, 14.72, 3, z, 5.04, 3.36, 1200, 800,
+      ctx => galleryPrint(ctx, i, images, true));
+    panel.rotation.y = -Math.PI / 2;
+    panel.userData.record = studentCount + i * 2;
+    galleryPanels.push(panel);
+    prints.push(panel);
+    box(scene, glow, 14.52, 4.95, z, .13, .09, 4);
+  }
+  box(scene, white, 0, 3.82, 29.83, 28.6, 7.2, .12);
+  const banner = graphic(scene, 0, 6.21, 29.73, 26.8, 1.52, 2048, 116, ctx => {
+    ctx.fillStyle = '#143849';
+    ctx.fillRect(0, 0, 2048, 116);
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 60px sans-serif';
+    ctx.fillText(local('製作畫廊   /   從平面到立體', 'Making Gallery   /   From plan to model'), 42, 79);
+    ctx.font = '36px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(local('點選展板放大相片', 'Select a panel for photos'), 2008, 74);
+  });
+  banner.rotation.y = Math.PI;
+  prints.push(banner);
+  for (let i = 0; i < 4; i++) {
+    const x = 10.2 - 6.8 * i;
+    box(scene, frame, x, 3, 29.68, 6.5, 4.38, .15);
+    const print = graphic(scene, x, 3, 29.59, 6.36, 4.24, 1200, 800,
+      ctx => galleryPrint(ctx, i, images, false));
+    print.rotation.y = Math.PI;
+    print.userData.record = i * 6;
+    galleryPanels.push(print);
+    prints.push(print);
+    box(scene, frame, x, 7.48, 29.31, 5.4, .12, .88);
+    box(scene, glow, x, 7.4, 29.02, 5.28, .05, .19);
+  }
+  // Reuse a soft pool of light across vacant displays to limit mobile light count.
+  const tableLights = [];
+  const pool = canvasTexture(256, 256, ctx => {
+    const gradient = ctx.createRadialGradient(128, 128, 15, 128, 128, 155);
+    gradient.addColorStop(0, '#fff5d8');
+    gradient.addColorStop(.6, '#dcb683');
+    gradient.addColorStop(1, '#000000');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 256, 256);
+  });
+  const poolMaterial = new THREE.MeshBasicMaterial({ map: pool, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
   const selectedRow = hallClasses.indexOf(new URLSearchParams(location.search).get('row'));
   const rowZ = row => -9 + row * 6.4;
   const accents = ['#39739a', '#35836d', '#aa673a', '#853f61'];
@@ -620,7 +673,18 @@ function assemblyRoom(images) {
         ctx.font = 'bold 71px sans-serif';
         ctx.fillText(local(`${name} 第 ${number} 組`, `${name} · Group ${number}`), 290, 80);
       });
-      if (!project) continue;
+      mesh(ceiling, CYLINDER, frame, x, 8.15, z, .035, 3.7, .035);
+      mesh(ceiling, CYLINDER, frame, x, 6.25, z, .26, .44, .26);
+      mesh(ceiling, CYLINDER, glow, x, 6.015, z, .22, .035, .22);
+      if (!project) {
+        mesh(scene, PLANE, poolMaterial, x, 1.052, z, 4.75, 2.91, 1).rotation.x = -Math.PI / 2;
+        continue;
+      }
+      const spot = new THREE.SpotLight('#fff0d1', 0, 9, .51, .52, 2);
+      spot.position.set(x, 6, z + .6);
+      spot.target.position.set(x, 1.1, z - .12);
+      scene.add(spot, spot.target);
+      tableLights.push(spot);
       box(scene, mat('#bba789'), x, 1.073, z - .18, 3.98, .04, 2.17);
       const { group } = makeDistrict(project, false, mat);
       group.scale.setScalar(.029);
@@ -644,15 +708,17 @@ function assemblyRoom(images) {
     scene.background.set(night ? '#192942' : '#dcebf1');
     sky.intensity = night ? .53 : 1.94;
     sun.intensity = night ? .13 : 2.45;
-    fill.intensity = night ? 1.35 : .85;
+    fill.intensity = night ? .74 : .85;
+    poolMaterial.opacity = night ? .55 : 0;
+    for (const spot of tableLights) spot.intensity = night ? 94 : 0;
     for (const panel of prints) panel.material.color.set(night ? '#c2bdaf' : '#ffffff');
   }
   return {
-    scene, tables, ceiling, exterior, setNight, blockers,
-    bounds: { x: 14.55, z: 17.65 },
+    scene, tables, ceiling, exterior, setNight, blockers, galleryPanels,
+    bounds: { x: 14.55, centerZ: 6, z: 23.65 },
     start: selectedRow < 0 ? { x: 0, z: 16.45, yaw: 0, pitch: -.018 } :
       { x: -4.25, z: rowZ(selectedRow) + 3.5, yaw: 0, pitch: -.29 },
-    frame: { x: 0, z: 0, width: 34, depth: 41 },
+    frame: { x: 0, z: 6, width: 34, depth: 53 },
     nearbyDistance: 3.55,
   };
 }

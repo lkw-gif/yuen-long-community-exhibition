@@ -92,7 +92,7 @@ html[lang^="en"] .intro h1 { font-size: clamp(2rem, 4.8vw, 4.55rem); letter-spac
 .outline-button { background: var(--card); border: 1px solid #aabaaa; border-radius: 4px; margin-top: .36rem; padding: .6rem .85rem; }
 .orientation { position: absolute; top: .86rem; right: .86rem; display: grid; justify-items: center; gap: .03rem; width: 2.6rem; min-height: 2.65rem; background: #183a33ef; color: #fff6e2; padding: .24rem .15rem; border-radius: 50%; line-height: 1.1; font-weight: 800; font-size: .72rem; pointer-events: none; }
 .orientation span + span { line-height: 1; color: #e7bf87; font-size: .9rem; }
-.scene-links { position: absolute; top: .75rem; left: .75rem; display: flex; gap: .42rem; }
+.scene-links { max-width: calc(100% - 4.5rem); flex-wrap: wrap; position: absolute; top: .75rem; left: .75rem; display: flex; gap: .42rem; }
 .floating-button { background: #164d62f2; border: 1px solid #fff9e155; color: #fff8ea; border-radius: 5px; padding: .65rem .83rem; font-weight: 730; font-size: .88rem; }
 .floating-button:hover { background: #103c50; }
 .night-toggle, .process-open { background: #fcfbf5f5; border-color: #aebbbd; color: #263f4f; }

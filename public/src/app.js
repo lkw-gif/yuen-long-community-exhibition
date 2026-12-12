@@ -1,4 +1,5 @@
 import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
+import { chapters, records, studentCount } from './making.js';
 import { local } from './language.js';
 import { mountFullscreen } from './fullscreen.js';
 import { buildingExample, layoutExample, processSteps } from './process-steps.js';
@@ -50,6 +51,7 @@ selector.addEventListener('change', () => {
 const viewport = get('viewport');
 const stage = get('stage');
 const photoDialog = get('photo-dialog');
+const recordDialog = get('record-dialog');
 const processDialog = get('process-dialog');
 const controlsText = get('controls-text');
 const keyboardControls = controlsText.innerHTML;
@@ -70,7 +72,7 @@ let angle = 1;
 const groupText = exhibit => local(groupLabel(exhibit), groupLabelEn(exhibit));
 const titleText = exhibit => local(exhibit.title, exhibit.titleEn);
 // Both dialogs and scene announcements remain in the fullscreen surface.
-stage.append(photoDialog, processDialog, get('announcer'));
+stage.append(photoDialog, processDialog, recordDialog, get('announcer'));
 mountFullscreen(stage, get('fullscreen-toggle'), get('fullscreen-label'), [
   ...document.querySelectorAll('.site-bar, .intro, .catalogue, .site-foot'),
 ]);
@@ -82,6 +84,7 @@ for (const [element, zh, en] of [
   [get('reset'), '返回起點', 'Return to start'],
   [photoDialog.querySelector('.photo-views'), '作品圖片', 'Project images'],
   [photoDialog.querySelector('[data-dismiss]'), '關閉相片', 'Close photos'],
+  [recordDialog.querySelector('[data-dismiss]'), '關閉相片', 'Close photos'],
   [processDialog.querySelector('[data-dismiss]'), '關閉製作流程', 'Close design process'],
 ]) element.setAttribute('aria-label', local(zh, en));
 get('reset').title = local('返回起點', 'Return to start');
@@ -158,6 +161,7 @@ function update() {
   get('scene-links').hidden = !available;
   get('night-toggle').hidden = !!active;
   get('process-open').hidden = !!active;
+  get('gallery-view').hidden = !assembly || !!active;
   get('night-toggle').setAttribute('aria-pressed', String(hallNight));
   get('return-hall').hidden = !active;
   get('current-photos').hidden = !active;
@@ -179,7 +183,7 @@ function update() {
   for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['drive-view', 'drive'], ['overview', 'overview']]) {
     get(id).setAttribute('aria-pressed', String(view === mode));
   }
-  get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || processDialog.open;
+  get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || processDialog.open || recordDialog.open;
   if (near >= 0) get('nearby').textContent = local(`睇 ${groupText(exhibits[near])} 作品`, `View ${groupText(exhibits[near])}`);
   buttons.forEach((button, index) => { button.dataset.active = String(index === (street >= 0 ? street : selection)); });
 }
@@ -249,12 +253,14 @@ async function init() {
       import('./viewer.js'), import('./hall-graphics.js'),
     ]);
     viewer = createViewer(viewport, {
+      openRecord,
       select: index => openPhoto(index),
       nearby: index => { near = index; update(); },
       heading: radians => { get('needle').style.transform = `rotate(${-radians}rad)`; },
       fail: fail3D,
     }, await prepareProcessBoard());
     available = true;
+    if (assembly && new URLSearchParams(location.search).get('view') === 'gallery') viewer.visitGallery();
     viewer.setTraffic(animateStreet);
     viewer.setHallNight(hallNight);
     viewport.dataset.ready = 'true';
@@ -312,6 +318,12 @@ get('traffic-toggle').addEventListener('click', () => {
   update();
   announce(animateStreet ? local('街道動態已開啟', 'Street activity resumed.') : local('已暫停街道動態', 'Street activity paused.'));
 });
+get('gallery-view').addEventListener('click', () => {
+  viewer.visitGallery();
+  setView('walk');
+  viewport.focus({ preventScroll: true });
+  announce(local('已到達製作畫廊，點選展板睇作品相。', 'At the making gallery. Select a panel for photos.'));
+});
 get('reset').addEventListener('click', () => {
   const mode = view === 'overview' ? 'walk' : view;
   viewer.reset();
@@ -338,9 +350,53 @@ touch.addEventListener('change', () => {
   update();
 });
 
-for (const dialog of [photoDialog, processDialog]) {
+let recordIndex = 0;
+function openRecord(index) {
+  viewer?.resetInput();
+  recordIndex = index;
+  const { src, caption, chapter } = records[index];
+  const students = index < studentCount;
+  const people = local('學生製作點滴', 'Students at work');
+  const models = local('作品製作過程', 'Model stages');
+  get('record-section').textContent = students ? people : models;
+  get('record-heading').textContent = '0' + (chapter + 1) + '  ' + chapters[chapter];
+  get('record-photo').src = src;
+  get('record-photo').alt = caption;
+  get('record-caption').textContent = caption;
+  get('record-count').textContent = students ? (index + 1) + ' / ' + studentCount : (index - studentCount + 1) + ' / 8';
+  get('record-switch').textContent = (students ? models : people) + '  ↗';
+  if (!recordDialog.open) recordDialog.showModal();
+  update();
+}
+function stepRecord(delta) {
+  const [start, count] = recordIndex < studentCount ? [0, studentCount] : [studentCount, records.length - studentCount];
+  openRecord(start + (recordIndex - start + count + delta) % count);
+}
+get('record-links').hidden = !assembly;
+get('students').onclick = () => openRecord(0);
+get('models').onclick = () => openRecord(studentCount);
+get('record-prev').onclick = () => stepRecord(-1);
+get('record-next').onclick = () => stepRecord(1);
+get('record-switch').onclick = () => {
+  const chapter = records[recordIndex].chapter;
+  openRecord(recordIndex < studentCount ? studentCount + chapter * 2 : chapter * 6);
+};
+recordDialog.onkeydown = event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    event.stopPropagation();
+    stepRecord(event.key === 'ArrowLeft' ? -1 : 1);
+  }
+};
+
+for (const dialog of [photoDialog, processDialog, recordDialog]) {
   dialog.querySelector('[data-dismiss]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    if (dialog === recordDialog) {
+      if (!processDialog.open) viewport.focus({ preventScroll: true });
+      update();
+      return;
+    }
     const target = dialog === photoDialog ? returnTarget : get('process-open');
     target?.focus({ preventScroll: true });
     update();
