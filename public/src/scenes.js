@@ -702,9 +702,12 @@ function assemblyRoom(images) {
     }),
     opacity: .44,
   });
+  const benches = [];
   for (const x of [-5.3, 5.3]) {
     const z = 23.6;
-    blockers.push({ x, z, halfW: 2.2, halfD: .38 });
+    const bench = { x, z, halfW: 2.2, halfD: .38 };
+    benches.push(bench);
+    blockers.push(bench);
     mesh(scene, PLANE, contact, x, .012, z, 5.15, 1.44, 1).rotation.x = -Math.PI / 2;
     for (const dz of [-.255, 0, .255]) {
       box(scene, oak, x, .495, z + dz, 4.4, .13, .245).userData.shadowCaster = true;
@@ -798,7 +801,7 @@ function assemblyRoom(images) {
     for (const panel of prints) panel.material.color.set(night ? '#c2bdaf' : '#ffffff');
   }
   return {
-    scene, tables, ceiling, exterior, setNight, blockers, galleryPanels,
+    scene, tables, ceiling, exterior, setNight, blockers, galleryPanels, benches,
     bounds: { x: 14.55, centerZ: 6, z: 23.65 },
     start: selectedRow < 0 ? { x: 0, z: 16.45, yaw: 0, pitch: -.018 } :
       { x: -4.25, z: rowZ(selectedRow) + 3.5, yaw: 0, pitch: -.29 },

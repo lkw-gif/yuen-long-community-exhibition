@@ -88,10 +88,26 @@ export function makeAvatar({ top = '#2c7b75', tone = '#bb896a', bag = '#bd784c' 
 
   return {
     group, shadow,
-    pose(x, z, yaw, floor, phase, moving) {
+    pose(x, z, yaw, floor, phase, moving, seated = false, look = 0) {
       group.position.set(x, floor, z);
       group.rotation.y = -yaw;
       shadow.position.set(x, floor + .019, z);
+      if (seated) {
+        // Seat top at 0.56 m. Rest the hips on it and keep both soles on the floor.
+        hips.position.y = .67;
+        torso.rotation.set(-.09, 0, 0);
+        head.rotation.y = -look * .48;
+        head.rotation.x = .18;
+        for (const [i, { leg, knee, ankle }] of legs.entries()) {
+          leg.rotation.x = 1.14;
+          knee.rotation.x = -1.14;
+          ankle.rotation.x = 0;
+          arms[i].shoulder.rotation.set(.46, 0, i ? -.10 : .10);
+          arms[i].elbow.rotation.x = .59;
+        }
+        return;
+      }
+      head.rotation.x = 0;
       hips.position.y = .893 + (moving ? Math.cos(phase * 2) * .021 : 0);
       torso.rotation.set(moving ? -.055 : 0, moving ? Math.sin(phase) * .086 : 0, moving ? Math.cos(phase) * .027 : 0);
       head.rotation.y = -torso.rotation.y * .62;

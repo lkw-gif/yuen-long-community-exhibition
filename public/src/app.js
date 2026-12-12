@@ -61,6 +61,8 @@ let viewer;
 let street = -1;
 let selection = -1;
 let near = -1;
+let seatAction;
+let seated = false;
 let available = false;
 let view = 'walk';
 let hallNight = false;
@@ -168,13 +170,18 @@ function update() {
   get('drive-view').hidden = !active;
   get('traffic-toggle').hidden = !active;
   get('traffic-toggle').setAttribute('aria-pressed', String(animateStreet));
-  get('touch-controls').hidden = !available || overhead || !touch.matches;
+  get('touch-controls').hidden = !available || overhead || seated || !touch.matches;
+  const seat = get('seat-action');
+  seat.hidden = !available || !seatAction || overhead || !!active || !!stage.querySelector('dialog[open]');
+  seat.textContent = seated ? local('企返起身', 'Stand up') : local('坐低欣賞', 'Sit down');
   get('scene-mode').textContent = !available ? local('相片參觀', 'Photos') : view === 'drive' ? local('街道駕駛', 'Driving') :
     active ? local('社區街景', 'Streetscape') : local('展館', 'Gallery');
   get('enter-street').disabled = !available;
   get('enter-street').textContent = active && street === selection ? local('繼續參觀', 'Continue exploring') : local('走入社區', 'Enter neighbourhood');
   if (!available) controlsText.textContent = local('作品相及平面布局', 'Project photos and plans');
   else if (overhead) controlsText.textContent = local('拖曳或用 Q、E 轉動俯瞰角度', 'Drag or use Q and E to orbit');
+  else if (seated) controlsText.textContent = local('拖曳轉向 · 點相放大', 'Drag to look · Select a photo to enlarge');
+  else if (seatAction && !touch.matches) controlsText.textContent = local('按 Enter 坐低欣賞畫廊', 'Press Enter to sit and enjoy the gallery');
   else if (view === 'drive') controlsText.textContent = touch.matches ? local('拖搖桿控車 · 另一指拖畫面轉視角', 'Drag the stick to drive · Drag the scene to look') :
     local('W／S 向前或倒車 · A／D 轉軚', 'W/S to move · A/D to steer');
   else if (touch.matches) controlsText.textContent = local('拖搖桿移動 · 另一指拖畫面轉向', 'Drag the stick to move · Drag the scene to look');
@@ -254,6 +261,12 @@ async function init() {
     ]);
     viewer = createViewer(viewport, {
       openRecord,
+      seat(action, sitting) {
+        if (sitting !== seated) announce(sitting ? local('已坐低欣賞畫廊', 'Seated facing the gallery') : local('已企返起身', 'Standing again'));
+        seated = sitting;
+        seatAction = action;
+        update();
+      },
       select: index => openPhoto(index),
       nearby: index => { near = index; update(); },
       heading: radians => { get('needle').style.transform = `rotate(${-radians}rad)`; },
@@ -298,6 +311,10 @@ get('return-hall').addEventListener('click', () => {
   announce(local(`已返回${groupText(exhibits[group])}展枱`, `Returned to Group ${exhibits[group].group}'s table.`));
 });
 
+get('seat-action').addEventListener('click', () => {
+  viewer.toggleSeat();
+  viewport.focus({ preventScroll: true });
+});
 get('nearby').addEventListener('click', () => openPhoto(near));
 get('current-photos').addEventListener('click', event => openPhoto(street, event.currentTarget));
 for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['drive-view', 'drive'], ['overview', 'overview']]) {
@@ -380,6 +397,20 @@ get('record-next').onclick = () => stepRecord(1);
 get('record-switch').onclick = () => {
   const chapter = records[recordIndex].chapter;
   openRecord(recordIndex < studentCount ? studentCount + chapter * 2 : chapter * 6);
+};
+// Let vertical scrolling and pinch zoom remain native on small screens.
+const recordPhoto = get('record-photo');
+let swipe;
+recordPhoto.onpointerdown = event => {
+  swipe = event.isPrimary && event.pointerType === 'touch' ? { x: event.clientX, y: event.clientY } : null;
+};
+recordPhoto.onpointercancel = () => { swipe = null; };
+recordPhoto.onpointerup = event => {
+  if (!swipe) return;
+  const dx = event.clientX - swipe.x;
+  const dy = event.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) stepRecord(dx < 0 ? 1 : -1);
 };
 recordDialog.onkeydown = event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {

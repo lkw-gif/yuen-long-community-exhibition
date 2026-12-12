@@ -104,6 +104,7 @@ html[lang^="en"] .intro h1 { font-size: clamp(2rem, 4.8vw, 4.55rem); letter-spac
 #traffic-toggle[aria-pressed="true"]::before { content: '●'; color: #b8d3a5; margin-right: .4em; }
 #traffic-toggle[aria-pressed="false"]::before { content: '○'; margin-right: .4em; }
 .nearby { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+#seat-action { left: auto; right: .8rem; transform: none; }
 .joystick {
   position: absolute;
   left: max(.85rem, env(safe-area-inset-left));
@@ -162,6 +163,7 @@ dialog::backdrop { background: #182f29b0; }
 .close-button { background: transparent; border: 1px solid var(--line); width: 2.3rem; height: 2.3rem; border-radius: 4px; font-size: 1.4rem; line-height: 1; }
 .photo-views { display: flex; gap: .24rem; padding: 0 1.12rem .62rem; }
 figure { margin: 0; background: #e0ded1; }
+#record-photo { touch-action: pan-y pinch-zoom; }
 figure img { width: 100%; height: min(44vh, 24.5rem); object-fit: contain; }
 .photo-navigation { display: flex; justify-content: center; align-items: center; gap: .8rem; padding: .45rem 1.12rem; border-bottom: 1px solid var(--line); }
 .photo-navigation button { min-height: 2.55rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); padding: .33rem .7rem; font-weight: 750; }

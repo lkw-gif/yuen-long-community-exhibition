@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { exhibits, landUses, SIZE, photo, world } from '../public/src/exhibits.js';
-import { move, passable } from '../public/src/navigation.js';
+import { nearbyBench, move, passable } from '../public/src/navigation.js';
 import { alongRoad, nearestRoad, roadPaths } from '../public/src/road-network.js';
 
 const bounds = { x: SIZE.width / 2 - .4, z: SIZE.depth / 2 - .4 };
@@ -89,4 +89,16 @@ test('the course land-use key has eight distinct categories and marks only sourc
     for (const use of item.plotUses) assert.ok(use === null || landUses.some(entry => entry.id === use), item.id);
     assert.ok(item.titleEn && item.summaryEn && item.altEn, item.id);
   }
+});
+
+test('bench prompts are accessible at either end and do not block the centre aisle', () => {
+  const seats = [-5.3, 5.3].map(x => ({ x, z: 23.6, halfW: 2.2, halfD: .38 }));
+  for (const bench of seats) {
+    for (const sign of [-1, 1]) {
+      assert.equal(nearbyBench(seats, { x: bench.x + 3 * sign, z: bench.z }), bench);
+      assert.equal(nearbyBench(seats, { x: bench.x, z: bench.z + sign }), bench);
+    }
+  }
+  assert.equal(nearbyBench(seats, { x: 0, z: 23.6 }), undefined);
+  assert.equal(nearbyBench(undefined, { x: 5.3, z: 23.6 }), undefined);
 });

@@ -1,7 +1,7 @@
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { disposeScene, makeHall, makeStreet } from './scenes.js';
-import { move, passable, WALK_SPEED } from './navigation.js';
+import { nearbyBench, move, passable, WALK_SPEED } from './navigation.js';
 import { makeAvatar } from './avatar.js';
 import { nearestRoad, roadPaths } from './road-network.js';
 import { createTraffic, makeCar } from './traffic.js';
@@ -54,6 +54,33 @@ export function createViewer(viewport, events, processImages) {
   let last = 0;
   let request = 0;
   let lastNearby = -2;
+  let standingPose;
+  let lastSeatAction;
+  let wasSeated = false;
+
+  function seatAction() {
+    if (overview || !state.benches) return null;
+    if (standingPose) return 'stand';
+    return nearbyBench(state.benches, pose) ? 'sit' : null;
+  }
+
+  function toggleSeat() {
+    const action = seatAction();
+    if (!action) return;
+    resetInput();
+    if (standingPose) {
+      pose = standingPose;
+      standingPose = undefined;
+    } else {
+      const bench = nearbyBench(state.benches, pose);
+      standingPose = pose;
+      const reach = bench.halfW - .34;
+      const x = THREE.MathUtils.clamp(pose.x, bench.x - reach, bench.x + reach);
+      pose = { x, z: bench.z + .16, yaw: Math.PI, pitch: .24 };
+    }
+    updateNearby();
+    schedule();
+  }
   let suspended = false;
 
   const on = (target, type, handler, options) => target.addEventListener(type, handler, { ...options, signal: bindings.signal });
@@ -68,6 +95,15 @@ export function createViewer(viewport, events, processImages) {
     avatar.group.visible = follow;
     avatar.shadow.visible = follow;
     if (playerCar) playerCar.visible = driving;
+    if (standingPose && !overview) {
+      const { x, z, yaw, pitch } = pose;
+      if (follow) {
+        avatar.pose(x, z, Math.PI, .014, 0, false, true, yaw - Math.PI);
+        camera.position.set(x - Math.sin(yaw) * 3.15, 2.02, z + Math.cos(yaw) * 3.15);
+      } else camera.position.set(x, 1.36, z);
+      camera.rotation.set(follow ? pitch - .17 : pitch, -yaw, 0, 'YXZ');
+      return;
+    }
     if (follow || driving) {
       const floor = inStreet ? .30 : .014;
       if (driving) {
@@ -150,6 +186,10 @@ export function createViewer(viewport, events, processImages) {
       azimuth += turn * elapsed * 1.27;
       return;
     }
+    if (standingPose) {
+      pose.yaw = THREE.MathUtils.clamp(pose.yaw + turn * elapsed * 1.72, Math.PI - 1.5, Math.PI + 1.5);
+      return;
+    }
     const forward = strength('forward') - strength('back') + stick.forward;
     const strafe = strength('right') - strength('left') + stick.strafe;
     if (driving) {
@@ -183,6 +223,12 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function updateNearby() {
+    const action = seatAction();
+    if (action !== lastSeatAction || wasSeated !== !!standingPose) {
+      wasSeated = !!standingPose;
+      lastSeatAction = action;
+      events.seat(action, !!standingPose);
+    }
     let next = -1;
     let best = state.nearbyDistance ?? 5.3;
     if (!overview) {
@@ -249,6 +295,7 @@ export function createViewer(viewport, events, processImages) {
 
   function reset() {
     resetInput();
+    standingPose = undefined;
     pose = { ...state.start };
     overview = false;
     follow = false;
@@ -264,6 +311,7 @@ export function createViewer(viewport, events, processImages) {
     if (!table) return;
     resetInput();
     overview = false;
+    standingPose = undefined;
     pose = { x: table.x, z: table.z + table.halfD + 1.15, yaw: 0, pitch: -.20 };
     schedule();
   }
@@ -323,6 +371,7 @@ export function createViewer(viewport, events, processImages) {
     if (overview) azimuth -= dx * .006;
     else {
       if (driving) driveLook = THREE.MathUtils.clamp(driveLook + dx * .0041, -1.65, 1.65);
+      else if (standingPose) pose.yaw = THREE.MathUtils.clamp(pose.yaw + dx * .0041, Math.PI - 1.5, Math.PI + 1.5);
       else pose.yaw += dx * .0041;
       pose.pitch = THREE.MathUtils.clamp(pose.pitch - dy * .004, -1.2, 1.2);
     }
@@ -351,10 +400,14 @@ export function createViewer(viewport, events, processImages) {
     const key = event.key.toLowerCase();
     const direction = directionFromKey.get(key);
     if (direction) {
+      if (standingPose && !direction.startsWith('turn-')) { event.preventDefault(); return; }
       if (overview && !direction.startsWith('turn-')) return;
       event.preventDefault();
       held.set(key, direction);
       schedule();
+    } else if (key === 'enter' && seatAction() && event.target === viewport) {
+      event.preventDefault();
+      if (!event.repeat) toggleSeat();
     } else if (key === 'enter' && lastNearby >= 0 && event.target === viewport) {
       event.preventDefault();
       events.select(lastNearby);
@@ -393,7 +446,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   return {
-    load, focusTable, reset, resetInput, destroy,
+    load, focusTable, reset, resetInput, destroy, toggleSeat,
     visitGallery() {
       if (!state.galleryPanels) return;
       reset();
