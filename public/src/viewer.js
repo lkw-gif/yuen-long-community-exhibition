@@ -5,7 +5,7 @@ import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { disposeScene, makeHall, makeStreet } from './scenes.js';
 import { nearbyBench, move, passable, WALK_SPEED } from './navigation.js';
-import { makeAvatar } from './avatar.js';
+import { makeVisitor } from './visitor.js';
 import { nearestRoad, roadPaths } from './road-network.js';
 import { createTraffic, makeCar } from './traffic.js';
 
@@ -48,7 +48,14 @@ export function createViewer(viewport, events, processImages) {
   let traffic;
   let driving = false;
   let animateStreet = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let gait = 0;
+  let front = false;
+  let direction = 0;
+  let idleTimer;
+  let previousDraw = 0;
+  let tableLift = 0;
+  let seatTransition;
   let moving = false;
   let hallNight = false;
   let azimuth = .13;
@@ -96,6 +103,7 @@ export function createViewer(viewport, events, processImages) {
     const action = seatAction();
     if (!action) return;
     resetInput();
+    const origin = { ...pose };
     if (standingPose) {
       pose = standingPose;
       standingPose = undefined;
@@ -106,6 +114,8 @@ export function createViewer(viewport, events, processImages) {
       const x = THREE.MathUtils.clamp(pose.x, bench.x - reach, bench.x + reach);
       pose = { x, z: bench.z + .16, yaw: Math.PI, pitch: .24 };
     }
+    front = false;
+    if (!reducedMotion) seatTransition = { origin, start: performance.now() };
     updateNearby();
     schedule();
   }
@@ -117,18 +127,42 @@ export function createViewer(viewport, events, processImages) {
     if (!request && !suspended) request = requestAnimationFrame(frame);
   }
 
-  function positionCamera() {
+  function positionCamera(now = performance.now()) {
+    const dt = Math.min(.1, Math.max(.001, (now - previousDraw)/1000));
+    previousDraw = now;
+    let px = pose.x, pz = pose.z, yaw = pose.yaw, pitch = pose.pitch;
+    if (seatTransition) {
+      const t = THREE.MathUtils.clamp((now-seatTransition.start)/570,0,1);
+      const s = t*t*(3-2*t);
+      const {origin} = seatTransition;
+      px = THREE.MathUtils.lerp(origin.x,px,s);
+      pz = THREE.MathUtils.lerp(origin.z,pz,s);
+      const delta = yaw-origin.yaw;
+      yaw = origin.yaw + Math.atan2(Math.sin(delta),Math.cos(delta))*s;
+      pitch = THREE.MathUtils.lerp(origin.pitch,pitch,s);
+      if (t >= 1) seatTransition = undefined;
+    }
     if (state.ceiling) state.ceiling.visible = !overview;
     if (state.exterior) state.exterior.visible = !overview;
     avatar.group.visible = follow;
     avatar.shadow.visible = follow;
     if (playerCar) playerCar.visible = driving;
+    if (follow) {
+      const atTable = state.tables.some(table => {
+        const dx = table.x - px, dz = table.z - pz;
+        return Math.abs(dx) < table.halfW + 1 && Math.abs(dz) < table.halfD + 1.85 &&
+          dx*Math.sin(yaw) - dz*Math.cos(yaw) > 0;
+      });
+      const desiredLift = atTable && !front ? 1 : 0;
+      tableLift = reducedMotion ? desiredLift : THREE.MathUtils.damp(tableLift, desiredLift, 6, dt);
+      avatar.pose({x:px, z:pz, yaw:standingPose ? Math.PI : moving ? direction : yaw,
+        floor:inStreet ? .30 : .014, dt, phase:gait, walking:moving, atTable,
+        seated:!!standingPose, look:standingPose ? yaw-Math.PI : 0, time:now/1000});
+    }
     if (standingPose && !overview) {
-      const { x, z, yaw, pitch } = pose;
       if (follow) {
-        avatar.pose(x, z, Math.PI, .014, 0, false, true, yaw - Math.PI);
-        camera.position.set(x - Math.sin(yaw) * 3.15, 2.02, z + Math.cos(yaw) * 3.15);
-      } else camera.position.set(x, 1.36, z);
+        camera.position.set(px - Math.sin(yaw) * 3.15, 2.02, pz + Math.cos(yaw) * 3.15);
+      } else camera.position.set(px, 1.36, pz);
       camera.rotation.set(follow ? pitch - .17 : pitch, -yaw, 0, 'YXZ');
       return;
     }
@@ -137,22 +171,28 @@ export function createViewer(viewport, events, processImages) {
       if (driving) {
         playerCar.position.set(pose.x, floor, pose.z);
         playerCar.rotation.y = -pose.yaw;
-      } else avatar.pose(pose.x, pose.z, pose.yaw, floor, gait, moving);
-      const cameraYaw = pose.yaw + (driving ? driveLook : 0);
+      }
+      const cameraYaw = yaw + (driving ? driveLook : front ? Math.PI : 0);
       const backwardsX = -Math.sin(cameraYaw);
       const backwardsZ = Math.cos(cameraYaw);
-      const distance = driving ? 6.7 : inStreet ? 4.4 : 3.0;
+      const distance = driving ? 6.7 : front ? 2.85 : inStreet ? 3.8 : 3.35;
       let offset = .36;
       for (; offset < distance; offset += .18) {
-        if (!passable(state.bounds, state.blockers, pose.x + backwardsX * (offset + .18), pose.z + backwardsZ * (offset + .18), .15)) break;
+        if (!seatTransition && !passable(state.bounds, state.blockers, px + backwardsX * (offset + .18), pz + backwardsZ * (offset + .18), .15)) break;
       }
-      const x = THREE.MathUtils.clamp(pose.x + backwardsX * offset, -state.bounds.x, state.bounds.x);
-      const z = THREE.MathUtils.clamp(pose.z + backwardsZ * offset, (state.bounds.centerZ ?? 0) - state.bounds.z, (state.bounds.centerZ ?? 0) + state.bounds.z);
-      camera.position.set(x, floor + (driving ? 2.68 : inStreet ? 2.45 : 2.68) + offset * .27, z);
-      camera.lookAt(pose.x - backwardsX * 1.8, floor + 1.43 + pose.pitch * 2.2, pose.z - backwardsZ * 1.8);
+      const x = THREE.MathUtils.clamp(px + backwardsX * offset, -state.bounds.x, state.bounds.x);
+      const z = THREE.MathUtils.clamp(pz + backwardsZ * offset, (state.bounds.centerZ ?? 0) - state.bounds.z, (state.bounds.centerZ ?? 0) + state.bounds.z);
+      if (driving) {
+        camera.position.set(x, floor + 2.68 + offset * .27, z);
+        camera.lookAt(px - backwardsX * 1.8, floor + 1.43 + pitch * 2.2, pz - backwardsZ * 1.8);
+      } else {
+        const target = front ? 0 : 1.45;
+        camera.position.set(x, floor + (front ? 1.42 : 2.19 + tableLift * 1.16) + Math.max(0,2.4-offset)*.7, z);
+        camera.lookAt(px - backwardsX*target, floor + (front ? 1.01 : 1.18+pitch*1.7+tableLift*.42), pz - backwardsZ*target);
+      }
     } else if (!overview) {
-      camera.position.set(pose.x, EYE_HEIGHT + (inStreet ? 0 : .29), pose.z);
-      camera.rotation.set(pose.pitch, -pose.yaw, 0, 'YXZ');
+      camera.position.set(px, EYE_HEIGHT + (inStreet ? 0 : .29), pz);
+      camera.rotation.set(pitch, -yaw, 0, 'YXZ');
     } else {
       const { width, depth, x, z } = state.frame;
       const horizontal = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
@@ -233,7 +273,8 @@ export function createViewer(viewport, events, processImages) {
       elapsed * WALK_SPEED[inStreet ? 'street' : 'hall'], state.bounds, state.blockers, .31);
     const walked = Math.hypot(pose.x - beforeX, pose.z - beforeZ);
     moving = walked > .001;
-    gait += walked * 5.6;
+    if (moving) direction = Math.atan2(pose.x-beforeX, beforeZ-pose.z);
+    gait += Math.min(walked*4.35, elapsed*12.8);
   }
 
   function driveCar(throttle, steer, elapsed) {
@@ -277,6 +318,7 @@ export function createViewer(viewport, events, processImages) {
   function frame(now) {
     request = 0;
     clearTimeout(tourWake);
+    clearTimeout(idleTimer);
     const touring = tour && !tour.paused && !document.hidden && !document.querySelector('dialog[open]');
     const receivingInput = held.size > 0 || stick.forward !== 0 || stick.strafe !== 0;
     if (!receivingInput && traffic && animateStreet && last && now - last < 27) {
@@ -295,14 +337,17 @@ export function createViewer(viewport, events, processImages) {
       if (walked > .001 && walked < 1.6) events.walk(walked);
     }
     if (traffic && animateStreet) traffic.step(elapsed, driving ? pose : undefined);
-    positionCamera();
+    positionCamera(now);
     renderer.render(state.scene, camera);
     events.heading(overview ? azimuth : pose.yaw);
     updateNearby();
     const active = touring || receivingInput || (traffic && animateStreet && !document.hidden);
     last = active ? now : 0;
     if (touring && tour?.resting) tourWake = setTimeout(schedule, 200);
-    else if (active) schedule();
+    else if (active || seatTransition) schedule();
+    else if (follow && !reducedMotion && !document.hidden && !document.querySelector('dialog[open]')) {
+      idleTimer = setTimeout(schedule, 66);
+    }
   }
 
   function resize() {
@@ -321,7 +366,7 @@ export function createViewer(viewport, events, processImages) {
     if (state) disposeScene(state.scene);
     state = scene;
     state.setNight?.(hallNight);
-    avatar = makeAvatar();
+    avatar = makeVisitor();
     state.scene.add(avatar.group, avatar.shadow);
     inStreet = !!exhibit;
     map.hidden = !inStreet;
@@ -341,6 +386,9 @@ export function createViewer(viewport, events, processImages) {
     stopTour();
     resetInput();
     standingPose = undefined;
+    seatTransition = undefined;
+    front = false;
+    tableLift = 0;
     pose = { ...state.start };
     overview = false;
     follow = false;
@@ -358,6 +406,8 @@ export function createViewer(viewport, events, processImages) {
     resetInput();
     overview = false;
     standingPose = undefined;
+    front = false;
+    seatTransition = undefined;
     pose = { x: table.x, z: table.z + table.halfD + 1.15, yaw: 0, pitch: -.20 };
     schedule();
   }
@@ -484,6 +534,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function destroy() {
+    clearTimeout(idleTimer);
     clearTimeout(tourWake);
     resetInput();
     cancelAnimationFrame(request);
@@ -495,6 +546,8 @@ export function createViewer(viewport, events, processImages) {
   }
 
   return {
+    get front() { return front; },
+    flipCamera() { front = !front; schedule(); },
     startTour, stopTour,
     pauseTour() { tour?.pause(); schedule(); },
     nextStop() { if (tour && !tour.next()) stopTour(); schedule(); },
@@ -526,6 +579,7 @@ export function createViewer(viewport, events, processImages) {
       }
       overview = mode === 'overview';
       follow = mode === 'follow';
+      front = false;
       driving = mode === 'drive';
       schedule();
     },

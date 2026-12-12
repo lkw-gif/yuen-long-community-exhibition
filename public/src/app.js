@@ -169,6 +169,8 @@ function update() {
   get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : assembly ? hallTitle : local(`${className} 虛擬展館`, `Class ${className} Virtual Gallery`);
   get('orientation').hidden = !available;
   get('scene-links').hidden = !available || !!tourState;
+  get('face-view').hidden = view !== 'follow' || seated;
+  get('face-view').textContent = viewer?.front ? local('背面','Back view') : local('正面','Front view');
   get('guide-start').hidden = !!active || seated;
   get('guide-bar').hidden = !available || !tourState;
   get('audio-settings').hidden = !available && !get('audio-settings').querySelector('[aria-pressed=true]');
@@ -305,6 +307,7 @@ async function init() {
     if (assembly && new URLSearchParams(location.search).get('view') === 'gallery') viewer.visitGallery();
     viewer.setTraffic(animateStreet);
     viewer.setHallNight(hallNight);
+    if (new URLSearchParams(location.search).get('view') === 'follow') setView('follow');
     viewport.dataset.ready = 'true';
     get('loading').hidden = true;
     update();
@@ -340,6 +343,11 @@ get('return-hall').addEventListener('click', () => {
   announce(local(`已返回${groupText(exhibits[group])}展枱`, `Returned to Group ${exhibits[group].group}'s table.`));
 });
 
+get('face-view').onclick = () => {
+  viewer.flipCamera();
+  viewport.focus({preventScroll:true});
+  update();
+};
 get('guide-start').onclick = () => {
   view = 'walk';
   viewer.startTour();

@@ -44,3 +44,7 @@ for (const module of ['three.module.min.js', 'three.core.min.js']) {
   await cp(resolve(three, module), `dist/vendor/${module}`);
 }
 await cp(resolve(three, '../LICENSE'), 'dist/vendor/three-LICENSE.txt');
+
+// Use the geometry helper from the same pinned Three.js release as the renderer.
+const roundedBox = await readFile(resolve(three, '../examples/jsm/geometries/RoundedBoxGeometry.js'), 'utf8');
+await writeFile('dist/vendor/RoundedBoxGeometry.js', roundedBox.replace("from 'three'", "from './three.module.min.js'"));
