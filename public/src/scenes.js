@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { SIZE, exhibits, world } from './exhibits.js';
-import { comparisonBoard, floorCompass, geographyBoard, heightsBoard, steamBoard, studioTitle, tableLabel } from './hall-graphics.js';
+import { comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, steamBoard, studioTitle, tableLabel } from './hall-graphics.js';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -468,7 +468,7 @@ function concreteTiles() {
     new THREE.MeshStandardMaterial({ color, map: finish, roughness: .83 }));
 }
 
-export function makeHall() {
+export function makeHall(processImages) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#e7edee');
   const mat = palette();
@@ -499,7 +499,7 @@ export function makeHall() {
   const spotlightLens = new THREE.MeshBasicMaterial({ color: '#fff1cb', toneMapped: false });
   const rows = Math.ceil(exhibits.length / 2);
   const roomW = 28;
-  const roomD = 12 + rows * 9;
+  const roomD = Math.max(30, 12 + rows * 9);
   const wallZ = -roomD / 2;
 
   box(scene, floor, 0, -.165, 0, roomW, .33, roomD);
@@ -578,9 +578,14 @@ export function makeHall() {
     box(scene, white, x, y, wallZ + .276, w + .035, h + .034, .052);
     panelPrints.push(graphic(scene, x, y, wallZ + .308, w, h, ...pixels, draw));
   }
-  for (const [z, graphicPaint, backing] of [[2.8, comparisonBoard, hardware], [-6.80, heightsBoard, white]]) {
-    box(scene, backing, 13.79, 2.55, z, .15, 4.09, 6.90);
-    const display = graphic(scene, 13.71, 2.55, z, 6.76, 3.95, 960, 560, graphicPaint);
+  const wallDisplays = [
+    [-1.1, 6.28, 3.65, 960, comparisonBoard, hardware],
+    [-8.7, 6.28, 3.65, 960, heightsBoard, white],
+    [8.15, 10.1, 3.95, 1440, ctx => processBoard(ctx, processImages), white],
+  ];
+  for (const [z, width, height, pixels, graphicPaint, backing] of wallDisplays) {
+    box(scene, backing, 13.79, 2.55, z, .15, height + .14, width + .14);
+    const display = graphic(scene, 13.71, 2.55, z, width, height, pixels, 560, graphicPaint);
     display.rotation.y = -Math.PI / 2;
     panelPrints.push(display);
   }

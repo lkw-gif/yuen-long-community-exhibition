@@ -12,7 +12,7 @@ const directionFromKey = new Map([
   ['q', 'turn-left'], ['e', 'turn-right'],
 ]);
 
-export function createViewer(viewport, events) {
+export function createViewer(viewport, events, processImages) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -189,7 +189,7 @@ export function createViewer(viewport, events) {
   }
 
   function load(exhibit) {
-    const scene = exhibit ? makeStreet(exhibit) : makeHall();
+    const scene = exhibit ? makeStreet(exhibit) : makeHall(processImages);
     if (state) disposeScene(state.scene);
     state = scene;
     state.setNight?.(hallNight);

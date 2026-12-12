@@ -1,10 +1,31 @@
-import { exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js';
+import { className, exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js';
 import { local } from './language.js';
+import { layoutExample, processSteps } from './process-steps.js';
 
 const font = '"Microsoft JhengHei", "PingFang TC", "Noto Sans HK", sans-serif';
 const plotColour = Object.fromEntries(landUses.map(item => [item.id, item.colour]));
 const featureColour = Object.fromEntries(planFeatures.map(item => [item.id, item.colour]));
 const tableGroup = exhibit => local(groupLabel(exhibit), groupLabelEn(exhibit));
+const featured = exhibits.find(item => item.group === 4) ?? exhibits[0];
+const processImages = [
+  new URL(`../photos/${featured.id}-model.webp`, import.meta.url).href,
+  layoutExample,
+];
+let processPhotos;
+
+export function prepareProcessBoard() {
+  processPhotos ??= Promise.all(processImages.map(async src => {
+    const image = new Image();
+    image.src = src;
+    try {
+      await image.decode();
+      return image;
+    } catch {
+      return null;
+    }
+  }));
+  return processPhotos;
+}
 
 function label(ctx, text, x, y, size, color, weight = 500, maxWidth) {
   ctx.font = `${weight} ${size}px ${font}`;
@@ -112,17 +133,17 @@ export function studioTitle(ctx) {
   label(ctx, local('地理 × DT & STEAM', 'Geography × DT & STEAM'), 55, 138, 38, '#446c7e', 750, 610);
   label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 248, local(92, 55), '#233741', 800, 632);
   label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 320, 41, '#465e69', 600, 610);
-  label(ctx, local('2D 班作品展', 'Class 2D Exhibition'), 55, 374, 29, '#446c7e');
+  label(ctx, local(`${className} 班作品展`, `Class ${className} Exhibition`), 55, 374, 29, '#446c7e');
   ctx.save();
   ctx.translate(715, 71);
   drawPlan(ctx, exhibits[0], 495, 269);
   ctx.restore();
   drawNorth(ctx, 1177, 110, 39);
-  label(ctx, local('第 1 組布局示意', 'Group 1 site plan'), 720, 381, 24, '#4c636f');
+  label(ctx, local(`第 ${exhibits[0].group} 組布局示意`, `Group ${exhibits[0].group} site plan`), 720, 381, 24, '#4c636f');
 }
 
 export function geographyBoard(ctx) {
-  const exhibit = exhibits[3];
+  const exhibit = featured;
   frame(ctx, 960, 560);
   label(ctx, local('地理', 'Geography'), 39, 68, 44, '#446c7e', 800);
   label(ctx, local('道路同土地用途', 'Roads and land use'), 39, 122, 41, '#233741', 760);
@@ -145,7 +166,7 @@ export function steamBoard(ctx) {
   label(ctx, local('平面、立面同模型', 'Plan, Elevation and Model'), 40, 121, 41, '#233741', 760);
   ctx.save();
   ctx.translate(41, 175);
-  drawPlan(ctx, exhibits[1], 250, 159);
+  drawPlan(ctx, exhibits[1] ?? exhibits[0], 250, 159);
   ctx.restore();
   ctx.save();
   ctx.translate(356, 162);
@@ -209,7 +230,7 @@ export function floorCompass(ctx) {
 
 export function comparisonBoard(ctx) {
   frame(ctx, 960, 560);
-  label(ctx, local('四組布局比較', 'Comparing the Four Site Plans'), 43, 73, 46, '#233741', 800);
+  label(ctx, local('作品布局比較', 'Comparing Site Plans'), 43, 73, 46, '#233741', 800);
   label(ctx, local('道路同各色地皮用途', 'Roads and land-use colours'), 45, 111, 24, '#465e69');
   for (const [i, exhibit] of exhibits.slice(0, 4).entries()) {
     const x = 43 + (i % 2) * 443;
@@ -244,6 +265,61 @@ export function heightsBoard(ctx) {
       ctx.strokeRect(left, base - h, spacing * .76, h);
     });
   }
+}
+
+export function processBoard(ctx, [model, digital] = []) {
+  frame(ctx, 1440, 560);
+  label(ctx, local('製作流程', 'Design Process'), 46, 81, 52, '#233741', 800);
+  label(ctx, local('由草稿到實體模型', 'From sketch to physical model'), 49, 128, 30, '#4c636f');
+  const palette = ['#547181', '#34858c', '#9c694c', '#648561'];
+  processSteps.forEach(([zhTitle, enTitle, zhBody, enBody], i) => {
+    const x = 46 + i * 342;
+    const y = 171;
+    const imageW = 303;
+    const imageH = 158;
+    ctx.fillStyle = '#e9eeed';
+    ctx.fillRect(x, y, imageW, imageH);
+    if (i === 1 && digital) {
+      // The design canvas is the relevant portion of the supplied editor screenshot.
+      ctx.drawImage(digital, 490, 342, 895, 468, x, y, imageW, imageH);
+    } else if (i === 3 && model) {
+      const sourceHeight = model.width * imageH / imageW;
+      ctx.drawImage(model, 0, (model.height - sourceHeight) / 2, model.width, sourceHeight, x, y, imageW, imageH);
+    } else {
+      ctx.save();
+      ctx.translate(x, y);
+      if (i === 0 || i === 1) {
+        drawPlan(ctx, featured, imageW, imageH);
+      } else {
+        grid(ctx, imageW, imageH, 16);
+        ctx.fillStyle = '#92b3bf';
+        path(ctx, [[40, 110], [143, 70], [266, 105], [163, 147]], 'fill');
+        for (const [px, py, h, front, side] of [[103, 110, 69, '#6896b0', '#527483'], [172, 111, 88, '#c8819b', '#a16277']]) {
+          ctx.fillStyle = front;
+          path(ctx, [[px, py - h], [px + 37, py - h + 11], [px + 37, py + 11], [px, py]], 'fill');
+          ctx.fillStyle = side;
+          path(ctx, [[px + 37, py - h + 11], [px + 62, py - h], [px + 62, py], [px + 37, py + 11]], 'fill');
+        }
+      }
+      ctx.restore();
+    }
+    label(ctx, String(i + 1).padStart(2, '0'), x, 383, 38, palette[i], 800);
+    label(ctx, local(zhTitle, enTitle), x, 428, 30, '#233741', 760, imageW);
+    const words = local([...zhBody], enBody.split(' '));
+    const separator = local('', ' ');
+    let line = '';
+    let baseline = 464;
+    ctx.font = `500 22px ${font}`;
+    for (const word of words) {
+      const next = line ? line + separator + word : word;
+      if (ctx.measureText(next).width > imageW && line) {
+        label(ctx, line, x, baseline, 22, '#465e69');
+        line = word;
+        baseline += 24;
+      } else line = next;
+    }
+    if (line) label(ctx, line, x, baseline, 22, '#465e69');
+  });
 }
 
 export function tableLabel(ctx, exhibit) {

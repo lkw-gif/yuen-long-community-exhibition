@@ -41,13 +41,11 @@ h1, h2, h3, p { margin: 0; }
 .text-button:hover { background: #ece8db; }
 
 main { max-width: 1540px; margin: auto; padding: 0 clamp(1rem, 4.9vw, 4.8rem); }
-.intro { display: flex; align-items: end; justify-content: space-between; gap: 1.4rem; padding: clamp(1.45rem, 4vw, 3.4rem) 0 clamp(1.15rem, 2.4vw, 2rem); }
+.intro { padding: clamp(1.45rem, 4vw, 3.4rem) 0 clamp(1.15rem, 2.4vw, 2rem); }
 .intro-kicker { display: flex; gap: .52rem; align-items: center; font-size: .89rem; font-weight: 760; margin-bottom: .78rem; }
 .intro-kicker > [aria-hidden="true"] { width: 1.34rem; height: .23rem; background: #a46d43; border-radius: 10px; }
 .intro h1 { font-family: "Noto Serif HK", "Songti TC", "PMingLiU", serif; font-size: clamp(2.2rem, 5.15vw, 4.77rem); line-height: 1.08; letter-spacing: .025em; font-weight: 800; }
-.intro > p { color: var(--muted); font-size: clamp(.95rem, 1.2vw, 1.12rem); line-height: 1.65; padding-bottom: .12rem; }
 html[lang^="en"] .intro h1 { font-size: clamp(2rem, 4.8vw, 4.55rem); letter-spacing: -.025em; }
-html[lang^="en"] .intro > p { max-width: 19rem; }
 
 .exhibition { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16.7rem, 21.4rem); gap: 1.25rem; align-items: start; }
 .stage, .catalogue { border: 1px solid var(--line); background: var(--card); border-radius: 7px; min-width: 0; }
@@ -97,8 +95,8 @@ html[lang^="en"] .intro > p { max-width: 19rem; }
 .scene-links { position: absolute; top: .75rem; left: .75rem; display: flex; gap: .42rem; }
 .floating-button { background: #203d36f2; border: 1px solid #fff9e155; color: #fff8ea; border-radius: 5px; padding: .65rem .83rem; font-weight: 730; font-size: .88rem; }
 .floating-button:hover { background: #0f302a; }
-.night-toggle { background: #fcfbf5f5; border-color: #aebbbd; color: #263f4f; }
-.night-toggle:hover { background: #e6eceb; }
+.night-toggle, .process-open { background: #fcfbf5f5; border-color: #aebbbd; color: #263f4f; }
+.night-toggle:hover, .process-open:hover { background: #e6eceb; }
 .night-toggle[aria-pressed="true"] { background: #202d42f5; color: #fbf4df; border-color: #a9b8c9; }
 .night-toggle[aria-pressed="true"]:hover { background: #293a55; }
 .night-icon { display: inline-block; font-size: 1.01rem; line-height: 1; vertical-align: -.03em; }
@@ -154,6 +152,12 @@ figure img { width: 100%; height: min(44vh, 24.5rem); object-fit: contain; }
 .help-dialog { max-width: 32rem; }
 .help-dialog dl { padding: .15rem 1.12rem; margin: 0 0 1rem; line-height: 1.55; }
 .help-dialog dl div { border-top: 1px solid var(--line); padding: .6rem 0; }
+.process-steps { margin: 0; padding: .25rem 1.2rem 1.2rem 2.5rem; }
+.process-steps li { padding: .65rem 0; border-bottom: 1px solid var(--line); }
+.process-steps p { margin-top: .25rem; color: var(--muted); }
+.process-steps figure { margin-top: .6rem; background: transparent; }
+.process-steps img { height: auto; max-height: 20rem; width: 100%; object-fit: contain; border: 1px solid var(--line); }
+.process-steps figcaption { font-size: .8rem; margin-top: .3rem; color: var(--muted); }
 .help-dialog dt { font-weight: 800; }
 .help-dialog dd { margin: .14rem 0 0; color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -181,10 +185,7 @@ html.exhibition-expanded { overflow: hidden; }
 @media (max-width: 690px) {
   .site-bar { padding-block: .7rem; }
   .exhibition { grid-template-columns: 1fr; }
-  .intro { display: block; }
   .intro-kicker { margin-bottom: .57rem; }
-  .intro > p { margin-top: .55rem; }
-  .intro-break { display: none; }
   .viewport { min-height: 20.9rem; height: min(56svh, 35rem); }
   .stage-head, .stage-foot { padding-inline: .58rem; }
   .stage-actions button { padding-inline: .47rem; }
@@ -218,3 +219,6 @@ html.exhibition-expanded { overflow: hidden; }
   .stage-foot .control-separator { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .busy { animation: none; } }
+
+.class-picker:not([hidden]) { display: flex; gap: .65rem; align-items: center; margin: .75rem 0; }
+.class-picker select { font: inherit; color: inherit; padding: .4rem .6rem; }

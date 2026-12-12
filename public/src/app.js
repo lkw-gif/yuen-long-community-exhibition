@@ -1,11 +1,37 @@
-import { exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
+import { classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { local } from './language.js';
 import { mountFullscreen } from './fullscreen.js';
+import { layoutExample, processSteps } from './process-steps.js';
 
 const get = id => document.getElementById(id);
+const classTitle = local(`${className} 班作品展`, `Class ${className} Exhibition`);
+document.querySelector('.intro-kicker .zh').textContent = `${className} 班作品展`;
+document.querySelector('.intro-kicker .en').textContent = `Class ${className} Exhibition`;
+document.title = local('元朗社區設計', 'Yuen Long Community Design') + ' | ' + classTitle;
+document.querySelector('meta[name="description"]').content = local(
+  `參觀 ${className} 班嘅元朗社區模型，再行入同學設計嘅 3D 街區。`,
+  `Explore Class ${className}'s models and walk through their 3D neighbourhoods in Yuen Long.`
+);
+for (const link of document.querySelectorAll('.language-link')) {
+  if (location.search) {
+    const url = new URL(link.href);
+    url.searchParams.set('class', className);
+    link.href = url.href;
+  }
+}
+const selector = get('class-select');
+for (const name of classes) selector.add(new Option(name, name));
+selector.value = className;
+selector.parentElement.hidden = classes.length < 2;
+selector.addEventListener('change', () => {
+  const url = new URL(location.href);
+  url.searchParams.set('class', selector.value);
+  location.assign(url);
+});
 const viewport = get('viewport');
 const stage = get('stage');
 const photoDialog = get('photo-dialog');
+const processDialog = get('process-dialog');
 const helpDialog = get('help-dialog');
 const controlsText = get('controls-text');
 const keyboardControls = controlsText.innerHTML;
@@ -26,7 +52,7 @@ let angle = 1;
 const groupText = exhibit => local(groupLabel(exhibit), groupLabelEn(exhibit));
 const titleText = exhibit => local(exhibit.title, exhibit.titleEn);
 // Both dialogs and scene announcements remain in the fullscreen surface.
-stage.append(photoDialog, get('announcer'));
+stage.append(photoDialog, processDialog, get('announcer'));
 mountFullscreen(stage, get('fullscreen-toggle'), get('fullscreen-label'), [
   ...document.querySelectorAll('.site-bar, .intro, .catalogue, .site-foot'),
 ]);
@@ -39,12 +65,36 @@ for (const [element, zh, en] of [
   [get('reset'), '返回起點', 'Return to start'],
   [photoDialog.querySelector('.photo-views'), '作品圖片', 'Project images'],
   [photoDialog.querySelector('[data-dismiss]'), '關閉相片', 'Close photos'],
+  [processDialog.querySelector('[data-dismiss]'), '關閉製作流程', 'Close design process'],
   [helpDialog.querySelector('[data-dismiss]'), '關閉操作說明', 'Close controls'],
   ...[['forward', '向前', 'Forward'], ['left', '向左', 'Left'], ['back', '向後', 'Back'], ['right', '向右', 'Right']]
     .map(([key, zh, en]) => [get('touch-controls').querySelector(`[data-drive="${key}"]`), zh, en]),
 ]) element.setAttribute('aria-label', local(zh, en));
 get('reset').title = local('返回起點', 'Return to start');
 get('follow-view').title = local('第三人稱步行', 'Third-person walking');
+
+for (const [i, [zhTitle, enTitle, zhBody, enBody]] of processSteps.entries()) {
+  const item = document.createElement('li');
+  const title = document.createElement('strong');
+  title.textContent = local(zhTitle, enTitle);
+  const description = document.createElement('p');
+  description.textContent = local(zhBody, enBody);
+  item.append(title, description);
+  if (i === 1) {
+    const figure = document.createElement('figure');
+    const screenshot = document.createElement('img');
+    screenshot.src = layoutExample;
+    screenshot.loading = 'lazy';
+    screenshot.width = 1908;
+    screenshot.height = 967;
+    screenshot.alt = local('元朗街區設計工具嘅畫面，顯示道路、地塊同建築位置。', 'Yuen Long’s site-planning tool showing roads, plots and building locations.');
+    const caption = document.createElement('figcaption');
+    caption.textContent = local('「元朗街區」電子版規劃介面', 'The Yuen Long digital site-planning interface');
+    figure.append(screenshot, caption);
+    item.append(figure);
+  }
+  get('process-steps').append(item);
+}
 
 
 for (const [index, exhibit] of exhibits.entries()) {
@@ -87,10 +137,11 @@ function update() {
   get('catalogue-count').textContent = local(`${exhibits.length} 組`, `${exhibits.length} groups`);
   stage.dataset.scene = active ? 'street' : 'hall';
   stage.dataset.lighting = !active && hallNight ? 'night' : 'day';
-  get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : local('2D 虛擬展館', 'Class 2D Virtual Gallery');
+  get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : local(`${className} 虛擬展館`, `Class ${className} Virtual Gallery`);
   get('orientation').hidden = !available;
   get('scene-links').hidden = !available;
   get('night-toggle').hidden = !!active;
+  get('process-open').hidden = !!active;
   get('night-toggle').setAttribute('aria-pressed', String(hallNight));
   get('return-hall').hidden = !active;
   get('current-photos').hidden = !active;
@@ -112,7 +163,7 @@ function update() {
   for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['drive-view', 'drive'], ['overview', 'overview']]) {
     get(id).setAttribute('aria-pressed', String(view === mode));
   }
-  get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || helpDialog.open;
+  get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || processDialog.open || helpDialog.open;
   if (near >= 0) get('nearby').textContent = local(`睇 ${groupText(exhibits[near])} 作品`, `View Group ${exhibits[near].group} project`);
   buttons.forEach((button, index) => { button.dataset.active = String(index === (street >= 0 ? street : selection)); });
 }
@@ -134,7 +185,7 @@ function setPhotoView(view) {
   image.src = photo(exhibit, view, angle);
   get('model-image').setAttribute('aria-pressed', String(view === 'model'));
   get('plan-image').setAttribute('aria-pressed', String(view === 'plan'));
-  get('photo-source').textContent = view === 'model' ? local('2D 班學生作品', 'Class 2D student work') : local('原相俯視圖', 'Original overhead photo');
+  get('photo-source').textContent = view === 'model' ? local(`${className} 班學生作品`, `Class ${className} student work`) : local('原相俯視圖', 'Original overhead photo');
   get('photo-navigation').hidden = view !== 'model' || exhibit.photoCount < 2;
   get('photo-position').textContent = local(`第 ${angle} 張／共 ${exhibit.photoCount} 張`, `Photo ${angle} of ${exhibit.photoCount}`);
 }
@@ -178,13 +229,15 @@ async function init() {
   get('loading').hidden = false;
   get('no-webgl').hidden = true;
   try {
-    const { createViewer } = await import('./viewer.js');
+    const [{ createViewer }, { prepareProcessBoard }] = await Promise.all([
+      import('./viewer.js'), import('./hall-graphics.js'),
+    ]);
     viewer = createViewer(viewport, {
       select: index => openPhoto(index),
       nearby: index => { near = index; update(); },
       heading: radians => { get('needle').style.transform = `rotate(${-radians}rad)`; },
       fail: fail3D,
-    });
+    }, await prepareProcessBoard());
     available = true;
     viewer.setTraffic(animateStreet);
     viewer.setHallNight(hallNight);
@@ -264,12 +317,17 @@ get('help-open').addEventListener('click', () => {
   helpDialog.showModal();
   update();
 });
+get('process-open').addEventListener('click', () => {
+  viewer?.resetInput();
+  processDialog.showModal();
+  update();
+});
 touch.addEventListener('change', update);
 
-for (const dialog of [photoDialog, helpDialog]) {
+for (const dialog of [photoDialog, processDialog, helpDialog]) {
   dialog.querySelector('[data-dismiss]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
-    const target = dialog === photoDialog ? returnTarget : get('help-open');
+    const target = dialog === photoDialog ? returnTarget : get(dialog === processDialog ? 'process-open' : 'help-open');
     target?.focus({ preventScroll: true });
     update();
   });

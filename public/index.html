@@ -32,7 +32,6 @@
           <p class="intro-kicker"><span aria-hidden="true"></span><span class="zh" lang="zh-Hant-HK">2D 班作品展</span> <span class="en" lang="en">Class 2D Exhibition</span></p>
           <h1 id="title"><span class="zh" lang="zh-Hant-HK">元朗社區設計</span> <span class="en" lang="en">Yuen Long Community Design</span></h1>
         </div>
-        <p><span class="zh" lang="zh-Hant-HK">由桌上沙盤睇四組設計，再行入同學想像嘅元朗街區。</span> <span class="en" lang="en">Explore four student models, then walk through their visions for Yuen Long.</span></p>
       </section>
 
       <div class="exhibition">
@@ -63,6 +62,7 @@
             <div class="orientation" id="orientation" hidden aria-hidden="true"><span>N</span><span id="needle">◆</span></div>
             <div class="scene-links" id="scene-links" hidden>
               <button class="floating-button night-toggle" id="night-toggle" type="button" aria-pressed="false" hidden><span class="night-icon" aria-hidden="true">☾</span> <span class="zh" lang="zh-Hant-HK">夜間模式</span> <span class="en" lang="en">Night mode</span></button>
+              <button class="floating-button process-open" id="process-open" type="button" aria-haspopup="dialog" hidden><span class="zh" lang="zh-Hant-HK">製作流程</span> <span class="en" lang="en">Design process</span></button>
               <button class="floating-button" id="return-hall" type="button" hidden><span class="zh" lang="zh-Hant-HK">返回展枱</span> <span class="en" lang="en">Back to gallery</span></button>
               <button class="floating-button" id="current-photos" type="button" hidden><span class="zh" lang="zh-Hant-HK">作品相片</span> <span class="en" lang="en">Project photos</span></button>
               <button class="floating-button" id="traffic-toggle" type="button" aria-pressed="true" hidden><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></button>
@@ -86,6 +86,7 @@
             <h2 id="catalogue-title"><span class="zh" lang="zh-Hant-HK">作品目錄</span> <span class="en" lang="en">Projects</span></h2>
             <span id="catalogue-count"><span class="zh" lang="zh-Hant-HK">4 組</span> <span class="en" lang="en">4 groups</span></span>
           </div>
+          <label class="class-picker" hidden><span class="zh">班別</span><span class="en">Class</span> <select id="class-select"></select></label>
           <ul id="exhibits" class="exhibits"></ul>
           <noscript><p><span class="zh" lang="zh-Hant-HK">請開啟 JavaScript 以使用展覽。</span> <span class="en" lang="en">Enable JavaScript to explore the exhibition.</span></p></noscript>
           <p class="catalogue-note"><span class="zh" lang="zh-Hant-HK">揀一組睇作品相同平面布局，再由展枱走入對應嘅街區。</span> <span class="en" lang="en">Choose a project to see its photos and plan, then enter the 3D neighbourhood.</span></p>
@@ -118,6 +119,14 @@
         <span id="photo-source"><span class="zh" lang="zh-Hant-HK">2D 班學生作品</span> <span class="en" lang="en">Class 2D student work</span></span>
         <button class="primary-button" id="enter-street" type="button"><span class="zh" lang="zh-Hant-HK">走入社區</span> <span class="en" lang="en">Enter neighbourhood</span></button>
       </div>
+    </dialog>
+
+    <dialog id="process-dialog" class="process-dialog" aria-labelledby="process-title">
+      <div class="dialog-head">
+        <h2 id="process-title"><span class="zh" lang="zh-Hant-HK">由草稿到實體模型</span> <span class="en" lang="en">From Sketch to Physical Model</span></h2>
+        <button class="close-button" data-dismiss type="button" aria-label="關閉製作流程">×</button>
+      </div>
+      <ol id="process-steps" class="process-steps"></ol>
     </dialog>
 
     <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">

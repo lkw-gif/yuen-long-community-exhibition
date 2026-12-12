@@ -1,10 +1,36 @@
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, writeFile, access } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const three = dirname(require.resolve('three'));
 await cp('public', 'dist', { recursive: true });
+const classes = (await readdir('public/classes')).filter(file => file.endsWith('.js'))
+  .map(file => file.slice(0, -3)).sort((a, b) => Number(b === '2D') - Number(a === '2D') || a.localeCompare(b));
+const ids = new Set();
+for (const name of classes) {
+  if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(name)) throw new Error(`Invalid class filename: ${name}`);
+  const { default: projects } = await import(`../public/classes/${name}.js`);
+  if (!Array.isArray(projects) || !projects.length) throw new Error(`No projects in ${name}`);
+  const groups = new Set();
+  for (const project of projects) {
+    const { id, group, photoCount } = project;
+    if (!/^[a-z0-9-]+$/.test(id ?? '') || ids.has(id) || !Number.isInteger(group) || group < 1 || groups.has(group)) throw new Error(`Invalid or duplicate project: ${name} / ${id}`);
+    ids.add(id);
+    groups.add(group);
+    if (!Number.isInteger(photoCount) || photoCount < 1) throw new Error(`Invalid photo count: ${id}`);
+    for (const key of ['title', 'titleEn', 'summary', 'summaryEn', 'alt', 'altEn']) {
+      if (!project[key]?.trim()) throw new Error(`Missing ${key}: ${id}`);
+    }
+    for (const key of ['buildings', 'roads', 'start']) {
+      if (!project[key]?.length) throw new Error(`Missing ${key}: ${id}`);
+    }
+    const views = ['plan', 'thumb', 'model'];
+    for (let i = 2; i <= photoCount; i++) views.push(`model-${i}`);
+    await Promise.all(views.map(view => access(`public/photos/${id}-${view}.webp`)));
+  }
+}
+await writeFile('dist/src/class-list.js', `export const classes = ${JSON.stringify(classes)};\n`);
 const page = await readFile('public/index.html', 'utf8');
 const englishPage = page
   .replace('<html lang="zh-Hant-HK">', '<html lang="en-HK">')
