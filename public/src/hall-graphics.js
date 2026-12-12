@@ -11,6 +11,7 @@ const processImages = [
   new URL(`../photos/${featured.id}-model.webp`, import.meta.url).href,
   layoutExample,
   new URL('../images/pencil-concepts.webp', import.meta.url).href,
+  new URL('../images/site-visit-illustration.webp', import.meta.url).href,
 ];
 let processPhotos;
 
@@ -127,7 +128,7 @@ function frame(ctx, width, height) {
   ctx.strokeRect(16, 16, width - 32, height - 32);
 }
 
-export function studioTitle(ctx) {
+export function studioTitle(ctx, siteImage) {
   frame(ctx, 1280, 440);
   ctx.fillStyle = '#648b9d';
   ctx.fillRect(57, 75, 78, 6);
@@ -135,12 +136,16 @@ export function studioTitle(ctx) {
   label(ctx, local('元朗社區設計', 'Yuen Long Community Design'), 50, 248, local(92, 55), '#233741', 800, 632);
   label(ctx, local('由街區平面圖到立體模型', 'From Site Plans to 3D Models'), 55, 320, 41, '#465e69', 600, 610);
   label(ctx, local(`${className} 班作品展`, `Class ${className} Exhibition`), 55, 374, 29, '#446c7e');
-  label(ctx, local('元朗市實地考察', 'Yuen Long Site Visit'), 715, 126, 39, '#233741', 800, 500);
+  label(ctx, local('元朗市實地考察', 'Yuen Long Site Visit'), 715, 105, 37, '#233741', 800, 500);
+  if (siteImage) {
+    ctx.drawImage(siteImage, 715, 125, 235, 145);
+    label(ctx, local('街景示意圖', 'Illustration'), 715, 290, 16, '#4c636f');
+  }
   const lines = local(
-    ['同學分組收集環境數據，', '觀察樓宇質素，探究城市問題，', '再構思社區設計。'],
-    ['Students gathered environmental data,', 'observed building conditions and explored', 'urban issues to inform their designs.']
+    ['收集環境數據，', '觀察樓宇質素，', '探究城市問題。'],
+    ['Gather data, observe', 'buildings and explore', 'urban issues.']
   );
-  lines.forEach((line, i) => label(ctx, line, 715, 194 + i * 49, 28, '#465e69', 500, 500));
+  lines.forEach((line, i) => label(ctx, line, 970, 161 + i * 42, 25, '#465e69', 500, 260));
 
 }
 

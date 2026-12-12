@@ -568,9 +568,9 @@ export function makeHall(processImages) {
     }
   }
   const boards = [
-    { x: 0, y: 2.96, w: 10.8, h: 3.72, pixels: [1280, 440], draw: studioTitle },
+    { x: 0, y: 2.96, w: 10.8, h: 3.72, pixels: [1280, 440], draw: ctx => studioTitle(ctx, processImages[3]) },
     { x: -9.06, y: 2.96, w: 6.20, h: 3.62, pixels: [960, 560], draw: geographyBoard },
-    { x: 9.06, y: 2.96, w: 6.20, h: 2.41, pixels: [1440, 560], draw: ctx => processBoard(ctx, processImages) },
+    { x: 9.6, y: 2.96, w: 8.20, h: 3.19, pixels: [1440, 560], draw: ctx => processBoard(ctx, processImages) },
   ];
   const panelPrints = [];
   for (const { x, y, w, h, pixels, draw } of boards) {

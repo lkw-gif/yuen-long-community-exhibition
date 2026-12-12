@@ -14,15 +14,11 @@
   <body>
     <header class="site-bar">
       <div class="identity">
-        <span class="identity-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span><span class="zh" lang="zh-Hant-HK">基朗中學 <span class="identity-divider" aria-hidden="true"></span> 地理 × DT &amp; STEAM</span>
-          <span class="en" lang="en">Kei Long College · Geography × DT &amp; STEAM</span>
-        </span>
+        <img class="school-crest" src="./images/school-crest.png" alt="中華基督教會基朗中學校徽 / CCC Kei Long College crest" width="94" height="110">
       </div>
       <nav class="header-actions" aria-label="語言及操作">
         <a class="text-button language-link zh" href="./en/" lang="en">English</a>
         <a class="text-button language-link en" href="./" lang="zh-Hant-HK">中文版</a>
-        <button class="text-button" id="help-open" type="button"><span class="zh" lang="zh-Hant-HK">操作說明</span> <span class="en" lang="en">Controls</span></button>
       </nav>
     </header>
 
@@ -129,24 +125,6 @@
       <ol id="process-steps" class="process-steps"></ol>
     </dialog>
 
-    <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
-      <div class="dialog-head">
-        <h2 id="help-title"><span class="zh" lang="zh-Hant-HK">點樣參觀</span> <span class="en" lang="en">How to explore</span></h2>
-        <button class="close-button" data-dismiss type="button" aria-label="關閉操作說明 / Close controls">×</button>
-      </div>
-      <dl>
-        <div><dt><span class="zh" lang="zh-Hant-HK">移動</span> <span class="en" lang="en">Move</span></dt><dd><span class="zh" lang="zh-Hant-HK">用 WASD、方向鍵，或者手機畫面嘅方向掣。</span> <span class="en" lang="en">Use WASD, the arrow keys or the on-screen direction buttons.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">轉向</span> <span class="en" lang="en">Look around</span></dt><dd><span class="zh" lang="zh-Hant-HK">用滑鼠或手指拖曳畫面。用鍵盤時，可先用 Tab 揀中場景，再用 Q 同 E 轉向。</span> <span class="en" lang="en">Drag to look around. With a keyboard, focus the scene with Tab, then turn with Q and E.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">睇作品</span> <span class="en" lang="en">View projects</span></dt><dd><span class="zh" lang="zh-Hant-HK">撳展枱、展牌或目錄。想行入街區，就撳「走入社區」。</span> <span class="en" lang="en">Select a table, label or project. Choose “Enter neighbourhood” to walk through the design.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">轉視角</span> <span class="en" lang="en">Change view</span></dt><dd><span class="zh" lang="zh-Hant-HK">用「俯瞰」睇全景，「步行」返到行人高度。</span> <span class="en" lang="en">Choose “Overview” for a view from above or “Walk” to return to ground level.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">展館燈光</span> <span class="en" lang="en">Gallery lighting</span></dt><dd><span class="zh" lang="zh-Hant-HK">喺展館撳「夜間模式」，切換日光同夜晚展枱射燈。</span> <span class="en" lang="en">In the gallery, use “Night mode” to switch between daylight and a night view lit by the display spotlights.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">睇展板</span> <span class="en" lang="en">Read the wall displays</span></dt><dd><span class="zh" lang="zh-Hant-HK">行近地理展板睇第 4 組嘅布局同土地用途圖例。</span> <span class="en" lang="en">Walk up to the geography display to see Group 4’s plan and the land-use key.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">跟隨角色</span> <span class="en" lang="en">Follow your character</span></dt><dd><span class="zh" lang="zh-Hant-HK">用「跟隨」喺角色背後望住佢行，操作同步行一樣。</span> <span class="en" lang="en">Choose “Follow” to walk from a third-person view using the same controls.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">駕駛私家車</span> <span class="en" lang="en">Drive</span></dt><dd><span class="zh" lang="zh-Hant-HK">入到社區後撳「駕車」。用 W／S 或上下方向掣控車，A／D 或左右掣轉軚。撳「步行」落車。</span> <span class="en" lang="en">In a neighbourhood, choose “Drive”. Use W/S or Up/Down to move and A/D or Left/Right to steer. Choose “Walk” to get out.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></dt><dd><span class="zh" lang="zh-Hant-HK">每組社區都有行人、私家車同小巴。撳「街道動態」可暫停，方便睇清楚設計。</span> <span class="en" lang="en">Each neighbourhood has pedestrians, cars and minibuses. Use “Street activity” to pause or resume them.</span></dd></div>
-        <div><dt><span class="zh" lang="zh-Hant-HK">全畫面</span> <span class="en" lang="en">Full screen</span></dt><dd><span class="zh" lang="zh-Hant-HK">用「全畫面」放大場景。撳「離開全畫面」或 Esc 返回。</span> <span class="en" lang="en">Expand the scene with “Full screen”. Use “Exit full screen” or press Escape to return.</span></dd></div>
-      </dl>
-    </dialog>
     <div class="sr-only" id="announcer" aria-live="polite"></div>
   </body>
 </html>

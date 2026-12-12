@@ -32,7 +32,6 @@ const viewport = get('viewport');
 const stage = get('stage');
 const photoDialog = get('photo-dialog');
 const processDialog = get('process-dialog');
-const helpDialog = get('help-dialog');
 const controlsText = get('controls-text');
 const keyboardControls = controlsText.innerHTML;
 const touch = matchMedia('(pointer: coarse)');
@@ -66,7 +65,6 @@ for (const [element, zh, en] of [
   [photoDialog.querySelector('.photo-views'), '作品圖片', 'Project images'],
   [photoDialog.querySelector('[data-dismiss]'), '關閉相片', 'Close photos'],
   [processDialog.querySelector('[data-dismiss]'), '關閉製作流程', 'Close design process'],
-  [helpDialog.querySelector('[data-dismiss]'), '關閉操作說明', 'Close controls'],
   ...[['forward', '向前', 'Forward'], ['left', '向左', 'Left'], ['back', '向後', 'Back'], ['right', '向右', 'Right']]
     .map(([key, zh, en]) => [get('touch-controls').querySelector(`[data-drive="${key}"]`), zh, en]),
 ]) element.setAttribute('aria-label', local(zh, en));
@@ -163,7 +161,7 @@ function update() {
   for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['drive-view', 'drive'], ['overview', 'overview']]) {
     get(id).setAttribute('aria-pressed', String(view === mode));
   }
-  get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || processDialog.open || helpDialog.open;
+  get('nearby').hidden = near < 0 || !available || overhead || !!active || photoDialog.open || processDialog.open;
   if (near >= 0) get('nearby').textContent = local(`睇 ${groupText(exhibits[near])} 作品`, `View Group ${exhibits[near].group} project`);
   buttons.forEach((button, index) => { button.dataset.active = String(index === (street >= 0 ? street : selection)); });
 }
@@ -312,11 +310,6 @@ get('exhibit-image').addEventListener('error', () => {
   if (imageView === 'plan') setPhotoView('model');
   else announce(local('相片暫時載入唔到', 'The photo could not load.'));
 });
-get('help-open').addEventListener('click', () => {
-  viewer?.resetInput();
-  helpDialog.showModal();
-  update();
-});
 get('process-open').addEventListener('click', () => {
   viewer?.resetInput();
   processDialog.showModal();
@@ -324,10 +317,10 @@ get('process-open').addEventListener('click', () => {
 });
 touch.addEventListener('change', update);
 
-for (const dialog of [photoDialog, processDialog, helpDialog]) {
+for (const dialog of [photoDialog, processDialog]) {
   dialog.querySelector('[data-dismiss]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
-    const target = dialog === photoDialog ? returnTarget : get(dialog === processDialog ? 'process-open' : 'help-open');
+    const target = dialog === photoDialog ? returnTarget : get('process-open');
     target?.focus({ preventScroll: true });
     update();
   });
