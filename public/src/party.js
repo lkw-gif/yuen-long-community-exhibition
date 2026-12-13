@@ -21,7 +21,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     <div class="dialog-head"><h2 id="party-title">${t('一齊參觀','Visit together')}</h2>
       <button class="close-button" type="button" aria-label="${t('關閉','Close')}">×</button></div>
     <form>
-      <label>${t('暱稱（請用花名）','Nickname (use an alias)')}
+      <label>${t('暱稱','Nickname')}
         <input name="alias" maxlength="12" required autocomplete="off"></label>
       <label>${t('房間碼','Room code')}
         <input name="room" autocapitalize="characters" spellcheck="false" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" autocomplete="off"></label>

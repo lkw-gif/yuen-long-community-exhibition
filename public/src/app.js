@@ -1,4 +1,4 @@
-import { mountParty } from './party.js?v=32';
+import { mountParty } from './party.js?v=34';
 import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
