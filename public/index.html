@@ -34,7 +34,9 @@
       </section>
 
       <div class="exhibition">
+        <div id="screen-shell">
         <section class="stage" id="stage" data-scene="hall" aria-labelledby="scene-title">
+          <button id="game-menu" type="button" aria-expanded="false"></button>
           <div class="stage-head">
             <div class="scene-name">
               <span class="location-icon" aria-hidden="true"></span>
@@ -76,6 +78,10 @@
               <button type="button" id="guide-next"><span class="zh">下一站</span><span class="en">Next</span></button>
               <button type="button" id="guide-stop"><span class="zh">退出</span><span class="en">Exit</span></button>
             </div>
+            <div id="conversation" hidden>
+              <p id="speech" aria-live="polite" hidden></p>
+              <button id="talk" type="button"></button>
+            </div>
             <div id="touch-controls" class="joystick" aria-hidden="true" hidden>
               <span class="joystick-thumb"></span>
             </div>
@@ -92,6 +98,7 @@
             <span id="scene-mode"><span class="zh" lang="zh-Hant-HK">展館</span> <span class="en" lang="en">Gallery</span></span>
           </footer>
         </section>
+        </div>
 
         <aside class="catalogue" aria-labelledby="catalogue-title">
           <div class="catalogue-head">

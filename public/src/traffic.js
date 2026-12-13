@@ -64,7 +64,7 @@ export function makeCar(colour, bus = false) {
   return group;
 }
 
-export function createTraffic(scene, paths, bounds, blockers) {
+export function createTraffic(scene, paths, bounds, blockers, start) {
   const ordered = [...paths].sort((a, b) => b.length - a.length);
   const vehicleRoutes = ordered.slice(0, 3);
   const residents = [];
@@ -81,6 +81,37 @@ export function createTraffic(scene, paths, bounds, blockers) {
     residents.push({ person, path, travelled: path.length * (.12 + .11 * i), speed: .75 + i % 3 * .17, side: i % 2 ? -1 : 1 });
   }
 
+  // Place a neighbour within sight of the entrance, clear of the walking line.
+  const neighbour = makeAvatar({ index: 1 });
+  for (const turn of [.42, -.42, .2, -.2, 0, .7, -.7]) {
+    const bearing = start.yaw + turn;
+    const x = start.x + Math.sin(bearing) * 3.15;
+    const z = start.z - Math.cos(bearing) * 3.15;
+    if (!passable(bounds, blockers, x, z, .4)) continue;
+    neighbour.pose(x, z, bearing + Math.PI, .31, 0, false);
+    scene.add(neighbour.group, neighbour.shadow);
+    residents.push({ person: neighbour });
+    break;
+  }
+
+  let speaker = -1;
+  function nearest(pose) {
+    let best = 3.65;
+    let found = -1;
+    for (const [index, item] of residents.entries()) {
+      const { group } = item.person;
+      if (!group.visible) continue;
+      const dx = group.position.x - pose.x;
+      const dz = group.position.z - pose.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance >= best) continue;
+      if (index !== speaker && dx * Math.sin(pose.yaw) - dz * Math.cos(pose.yaw) < distance * .25) continue;
+      if (speaker === index) return index;
+      best = distance;
+      found = index;
+    }
+    return found;
+  }
   function step(seconds, driver) {
     for (const item of vehicles) {
       const before = alongRoad(item.path, item.travelled, item.path.width * .22);
@@ -92,7 +123,8 @@ export function createTraffic(scene, paths, bounds, blockers) {
       item.car.rotation.y = -position.yaw;
       item.car.visible = passable(bounds, blockers, position.x, position.z, .84);
     }
-    for (const item of residents) {
+    for (const [index, item] of residents.entries()) {
+      if (!item.path || index === speaker) continue;
       item.travelled += seconds * item.speed;
       let position = alongRoad(item.path, item.travelled, item.side * (item.path.width / 2 + .62));
       if (!passable(bounds, blockers, position.x, position.z, .29)) {
@@ -105,5 +137,14 @@ export function createTraffic(scene, paths, bounds, blockers) {
     }
   }
   step(0);
-  return { step, vehicles };
+  return {
+    step, vehicles, nearest,
+    talk(index, pose) {
+      speaker = index;
+      if (speaker < 0) return;
+      const person = residents[index].person;
+      const { x, z } = person.group.position;
+      person.pose(x, z, Math.atan2(pose.x - x, z - pose.z), .31, 0, false);
+    },
+  };
 }

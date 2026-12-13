@@ -349,3 +349,104 @@ html.exhibition-expanded { overflow: hidden; }
   #play-seated { right: auto; }
   .stage-foot { gap: .35rem; }
 }
+
+#screen-shell { min-width: 0; }
+#screen-shell.is-expanded, #screen-shell:fullscreen {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  width: 100%;
+  z-index: 20;
+  overflow: hidden;
+}
+#game-menu { display: none; }
+#conversation {
+  position: absolute;
+  bottom: .85rem;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(24rem, 52%);
+  pointer-events: none;
+}
+#speech {
+  margin: 0 0 .5rem;
+  padding: .74rem .9rem;
+  font-size: .96rem;
+  line-height: 1.5;
+  text-align: left;
+  color: #14384c;
+  background: #fffffff5;
+  box-shadow: 0 2px 14px #142d4450;
+  border-radius: .8rem;
+}
+#talk, #game-menu {
+  min-height: 44px;
+  border: 1px solid #ffffff88;
+  font-weight: 750;
+  font-size: .93rem;
+  border-radius: .65rem;
+  padding: .52rem .85rem;
+  box-shadow: 0 2px 10px #102d4233;
+  pointer-events: auto;
+}
+#talk { background: #ffc861; color: #30200c; }
+@container (max-width: 35rem) {
+  #conversation { width: calc(100% - 1.5rem); bottom: 7.7rem; }
+  #speech { font-size: .86rem; padding: .5rem .65rem; }
+}
+@media (any-pointer: coarse) {
+  .stage[data-fullscreen=true] {
+    --top: max(.6rem, env(safe-area-inset-top));
+    --left: max(.75rem, env(safe-area-inset-left));
+    --right: max(.75rem, env(safe-area-inset-right));
+    --bottom: max(.75rem, env(safe-area-inset-bottom));
+    position: absolute;
+    padding: 0;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .stage[data-rotated=true] {
+    --top: max(.6rem, env(safe-area-inset-right));
+    --left: max(.75rem, env(safe-area-inset-top));
+    --right: max(.75rem, env(safe-area-inset-bottom));
+    --bottom: max(.75rem, env(safe-area-inset-left));
+  }
+  .stage[data-fullscreen=true] #game-menu {
+    display: block;
+    position: absolute;
+    left: var(--left);
+    top: var(--top);
+    z-index: 5;
+    background: #10364bed;
+    color: white;
+  }
+  .stage[data-fullscreen=true] .orientation { right: var(--right); top: var(--top); }
+  .stage[data-fullscreen=true] .joystick { left: var(--left); bottom: var(--bottom); }
+  .stage[data-fullscreen=true] #street-map { right: var(--right); bottom: var(--bottom); width: min(21%, 170px); }
+  .stage[data-fullscreen=true] #conversation { bottom: var(--bottom); width: 48%; }
+  .stage[data-fullscreen=true] .stage-head,
+  .stage[data-fullscreen=true] .stage-foot,
+  .stage[data-fullscreen=true] .scene-links {
+    position: absolute;
+    z-index: 3;
+    left: var(--left);
+    border: 0;
+    border-radius: .55rem;
+    background: #fafcfffa;
+    padding: .3rem;
+    min-height: 0;
+    max-width: calc(100% - var(--left) - var(--right));
+  }
+  .stage[data-fullscreen=true] .stage-head { top: calc(var(--top) + 3.1rem); }
+  .stage[data-fullscreen=true] .stage-foot { top: var(--top); left: calc(var(--left) + 5rem); }
+  .stage[data-fullscreen=true] .scene-links { top: calc(var(--top) + 6.4rem); }
+  .stage[data-fullscreen=true] .scene-name,
+  .stage[data-fullscreen=true] #controls-text,
+  .stage[data-fullscreen=true] #scene-mode,
+  .stage[data-fullscreen=true][data-menu=false] :is(.stage-head,.stage-foot,.scene-links) { display: none; }
+  .stage[data-fullscreen=true] .stage-actions button,
+  .stage[data-fullscreen=true] .scene-links button { font-size: .84rem; padding: .35rem .56rem; min-height: 2.5rem; }
+}

@@ -46,6 +46,7 @@ export function createViewer(viewport, events, processImages) {
   let playerCar;
   let paths;
   let traffic;
+  let neighbour = -1;
   let driving = false;
   let animateStreet = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -303,6 +304,12 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function updateNearby() {
+    const closest = traffic && !driving && !overview && !front ? traffic.nearest(pose) : -1;
+    if (closest !== neighbour) {
+      neighbour = closest;
+      traffic?.talk(-1, pose);
+      events.neighbour(closest);
+    }
     const action = seatAction();
     if (action !== lastSeatAction || wasSeated !== !!standingPose) {
       wasSeated = !!standingPose;
@@ -332,7 +339,7 @@ export function createViewer(viewport, events, processImages) {
     clearTimeout(idleTimer);
     const touring = tour && !tour.paused && !document.hidden && !document.querySelector('dialog[open]');
     const receivingInput = held.size > 0 || stick.forward !== 0 || stick.strafe !== 0;
-    if (!receivingInput && traffic && animateStreet && last && now - last < 27) {
+    if (!dragging && !receivingInput && traffic && animateStreet && last && now - last < 27) {
       schedule();
       return;
     }
@@ -373,6 +380,8 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function load(exhibit) {
+    neighbour = -1;
+    events.neighbour(-1);
     const scene = exhibit ? makeStreet(exhibit) : makeHall(processImages);
     if (state) disposeScene(state.scene);
     state = scene;
@@ -386,7 +395,7 @@ export function createViewer(viewport, events, processImages) {
       drawPlan(canvas.getContext('2d'), exhibit, canvas.width, canvas.height);
     }
     paths = exhibit ? roadPaths(exhibit) : undefined;
-    traffic = paths ? createTraffic(state.scene, paths, state.bounds, state.blockers) : undefined;
+    traffic = paths ? createTraffic(state.scene, paths, state.bounds, state.blockers, state.start) : undefined;
     playerCar = exhibit ? makeCar('#386b83') : undefined;
     if (playerCar) state.scene.add(playerCar);
     renderer.shadowMap.needsUpdate = true;
@@ -476,20 +485,23 @@ export function createViewer(viewport, events, processImages) {
     dragging.travel += Math.abs(dx) + Math.abs(dy);
     dragging.x = event.clientX;
     dragging.y = event.clientY;
-    if (dragging.travel < 5) return;
+    const finger = event.pointerType !== 'mouse';
+    if (dragging.travel < (finger ? 2 : 5)) return;
+    const sensitivity = finger ? THREE.MathUtils.clamp(5.4 / viewport.clientWidth, .0055, .011) : .0041;
+    const turn = dx * sensitivity;
     stopTour();
-    if (overview) azimuth -= dx * .006;
+    if (overview) azimuth -= finger ? turn : dx * .006;
     else {
-      if (driving) driveLook = THREE.MathUtils.clamp(driveLook + dx * .0041, -1.65, 1.65);
-      else if (standingPose) pose.yaw = THREE.MathUtils.clamp(pose.yaw + dx * .0041, Math.PI - 1.5, Math.PI + 1.5);
-      else pose.yaw += dx * .0041;
-      pose.pitch = THREE.MathUtils.clamp(pose.pitch - dy * .004, -1.2, 1.2);
+      if (driving) driveLook = THREE.MathUtils.clamp(driveLook + turn, -1.65, 1.65);
+      else if (standingPose) pose.yaw = THREE.MathUtils.clamp(pose.yaw + turn, Math.PI - 1.5, Math.PI + 1.5);
+      else pose.yaw += turn;
+      pose.pitch = THREE.MathUtils.clamp(pose.pitch - dy * (finger ? sensitivity * .78 : .004), -1.2, 1.2);
     }
     schedule();
   });
   on(viewport, 'pointerup', event => {
     if (dragging?.id !== event.pointerId) return;
-    const tapped = dragging.travel < 7 && state.tables.length && steeringPointer === undefined;
+    const tapped = dragging.travel < (event.pointerType === 'mouse' ? 5 : 2) && state.tables.length && steeringPointer === undefined;
     releaseLook();
     if (tapped) selectTable(event);
   });
@@ -559,6 +571,10 @@ export function createViewer(viewport, events, processImages) {
   }
 
   return {
+    talk(active) {
+      traffic?.talk(active ? neighbour : -1, pose);
+      schedule();
+    },
     get front() { return front; },
     flipCamera() { front = !front; schedule(); },
     startTour, stopTour,
