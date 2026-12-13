@@ -229,11 +229,22 @@ export function createViewer(viewport, events, processImages) {
     moving = false;
   }
 
+  const stage = viewport.closest('.stage');
+  const rotated = () => stage?.dataset.rotated === 'true';
+
+  function localPointer(element, event) {
+    const rect = element.getBoundingClientRect();
+    if (rotated()) {
+      return { x: event.clientY - rect.top, y: rect.right - event.clientX, width: rect.height, height: rect.width };
+    }
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top, width: rect.width, height: rect.height };
+  }
+
   function readStick(event) {
-    const rect = joystick.getBoundingClientRect();
-    const radius = rect.width * .28;
-    const x = event.clientX - rect.left - rect.width / 2;
-    const y = event.clientY - rect.top - rect.height / 2;
+    const point = localPointer(joystick, event);
+    const radius = point.width * .28;
+    const x = point.x - point.width / 2;
+    const y = point.y - point.height / 2;
     const length = Math.hypot(x, y);
     const reach = Math.min(length / radius, 1);
     const strength = Math.max(0, (reach - .14) / .86);
@@ -413,8 +424,8 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function selectTable(event) {
-    const rect = viewport.getBoundingClientRect();
-    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+    const point = localPointer(viewport, event);
+    pointer.set(point.x / point.width * 2 - 1, 1 - point.y / point.height * 2);
     ray.setFromCamera(pointer, camera);
     const candidates = state.tables.flatMap(table => [table.plaque, table.clickSurface]);
     if (state.galleryPanels) candidates.push(...state.galleryPanels);
@@ -458,8 +469,10 @@ export function createViewer(viewport, events, processImages) {
   });
   on(viewport, 'pointermove', event => {
     if (dragging?.id !== event.pointerId) return;
-    const dx = event.clientX - dragging.x;
-    const dy = event.clientY - dragging.y;
+    const screenDX = event.clientX - dragging.x;
+    const screenDY = event.clientY - dragging.y;
+    const dx = rotated() ? screenDY : screenDX;
+    const dy = rotated() ? -screenDX : screenDY;
     dragging.travel += Math.abs(dx) + Math.abs(dy);
     dragging.x = event.clientX;
     dragging.y = event.clientY;

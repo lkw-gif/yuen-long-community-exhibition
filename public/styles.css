@@ -185,6 +185,12 @@ figure img { width: 100%; height: min(44vh, 24.5rem); object-fit: contain; }
 .dialog-actions span { color: var(--muted); font-size: .84rem; }
 .primary-button { background: var(--forest); border: 1px solid var(--forest); padding: .68rem 1rem; font-weight: 750; color: #fff7e7; border-radius: 4px; white-space: nowrap; }
 .primary-button:hover:not(:disabled) { background: #142f29; }
+#enter-street:not(:disabled) {
+  background: #f5bf58;
+  border-color: #8a5214;
+  color: #33200c;
+}
+#enter-street:hover:not(:disabled) { background: #ffd17a; }
 .help-dialog { max-width: 32rem; }
 .help-dialog dl { padding: .15rem 1.12rem; margin: 0 0 1rem; line-height: 1.55; }
 .help-dialog dl div { border-top: 1px solid var(--line); padding: .6rem 0; }
@@ -214,17 +220,27 @@ html.exhibition-expanded { overflow: hidden; }
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.rotate-hint { display: none; }
-@media (any-pointer: coarse) and (orientation: portrait) {
-  .stage[data-fullscreen="true"] .rotate-hint {
-    display: block;
-    padding: .45rem .75rem;
-    background: #eaf5fb;
-    color: #183d54;
-    font-size: .85rem;
-    text-align: center;
-  }
+.stage[data-rotated="true"] {
+  inset: 0 auto auto 100%;
+  width: 100dvh;
+  height: 100dvw;
+  transform: rotate(90deg);
+  transform-origin: top left;
+  padding: env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left) env(safe-area-inset-top);
 }
+.stage[data-rotated="true"] dialog[open] {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  width: min(43.5rem, calc(100dvh - 2rem));
+  max-width: none;
+  max-height: calc(100dvw - 2rem);
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.stage[data-rotated="true"] .stage-head,
+.stage[data-rotated="true"] .stage-foot { padding-block: .22rem; min-height: 0; }
+.stage[data-rotated="true"] .stage-foot #controls-text { display: none; }
 @media (any-pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
   .stage[data-fullscreen="true"] .stage-head,
   .stage[data-fullscreen="true"] .stage-foot { padding-block: .22rem; min-height: 0; }

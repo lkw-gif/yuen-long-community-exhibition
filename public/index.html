@@ -41,8 +41,8 @@
               <h2 id="scene-title"><span class="zh" lang="zh-Hant-HK">2D 虛擬展館</span> <span class="en" lang="en">Class 2D Virtual Gallery</span></h2>
             </div>
             <div class="stage-actions" aria-label="視角設定 / View controls">
-              <button id="walk-view" type="button" aria-pressed="true"><span class="zh" lang="zh-Hant-HK">步行</span> <span class="en" lang="en">Walk</span></button>
-              <button id="follow-view" type="button" aria-pressed="false" title="第三人稱步行 / Third-person walking"><span class="zh" lang="zh-Hant-HK">跟隨</span> <span class="en" lang="en">Follow</span></button>
+              <button id="walk-view" type="button" aria-pressed="true"><span class="zh" lang="zh-Hant-HK">第一人稱</span> <span class="en" lang="en">First person</span></button>
+              <button id="follow-view" type="button" aria-pressed="false" title="第三人稱步行 / Third-person walking"><span class="zh" lang="zh-Hant-HK">第三人稱</span> <span class="en" lang="en">Third person</span></button>
               <button id="drive-view" type="button" aria-pressed="false" hidden><span class="zh" lang="zh-Hant-HK">駕車</span> <span class="en" lang="en">Drive</span></button>
               <button id="overview" type="button" aria-pressed="false"><span class="zh" lang="zh-Hant-HK">俯瞰</span> <span class="en" lang="en">Overview</span></button>
               <button id="reset" type="button" class="reset" aria-label="返回起點 / Return to start" title="返回起點 / Return to start"><span aria-hidden="true">↺</span><span class="reset-label"><span class="zh" lang="zh-Hant-HK">起點</span> <span class="en" lang="en">Start</span></span></button>
@@ -51,7 +51,6 @@
               </button>
             </div>
           </div>
-          <p class="rotate-hint" role="status"><span class="zh">將手機或平板打橫，就可以用橫向全畫面參觀。</span><span class="en">Turn your device sideways for a wider full-screen view.</span></p>
           <div class="viewport" id="viewport" aria-label="互動 3D 場景 / Interactive 3D scene" tabindex="0" aria-describedby="controls-text">
             <div id="loading" class="viewport-message" role="status"><span class="busy" aria-hidden="true"></span><span><span class="zh" lang="zh-Hant-HK">正在準備展館</span> <span class="en" lang="en">Loading the gallery</span></span></div>
             <div id="no-webgl" class="viewport-message fallback" hidden>

@@ -3,8 +3,7 @@ import { local } from './language.js';
 export function mountFullscreen(stage, button, label, outside) {
   let expanded = false;
   let pending = false;
-  let orientationLocked = false;
-  const touch = matchMedia('(any-pointer: coarse)');
+  const portraitTouch = matchMedia('(any-pointer: coarse) and (orientation: portrait)');
   const previousInert = new Map();
   const active = () => expanded || document.fullscreenElement === stage;
 
@@ -12,10 +11,7 @@ export function mountFullscreen(stage, button, label, outside) {
     const open = active();
     stage.dataset.fullscreen = String(open);
     button.setAttribute('aria-pressed', String(open));
-    if (!open && orientationLocked) {
-      screen.orientation.unlock?.();
-      orientationLocked = false;
-    }
+    stage.dataset.rotated = String(expanded && portraitTouch.matches);
     label.textContent = open ? local('離開全畫面', 'Exit full screen') : local('全畫面', 'Full screen');
   }
 
@@ -41,6 +37,7 @@ export function mountFullscreen(stage, button, label, outside) {
     try {
       if (expanded) setExpanded(false);
       else if (document.fullscreenElement === stage) await document.exitFullscreen();
+      else if (portraitTouch.matches) setExpanded(true);
       else if (document.fullscreenEnabled && stage.requestFullscreen) {
         try {
           await stage.requestFullscreen();
@@ -48,19 +45,12 @@ export function mountFullscreen(stage, button, label, outside) {
           setExpanded(true);
         }
       } else setExpanded(true);
-
-      if (document.fullscreenElement === stage && touch.matches && screen.orientation?.lock) {
-        // Safari and some embedded browsers rely on the device's own rotation.
-        try {
-          await screen.orientation.lock('landscape');
-          orientationLocked = true;
-        } catch {}
-      }
     } finally {
       pending = false;
       refresh();
     }
   });
+  portraitTouch.addEventListener('change', refresh);
   document.addEventListener('fullscreenchange', refresh);
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !expanded || stage.querySelector('dialog[open]')) return;
