@@ -1,7 +1,8 @@
 import { local as t } from './language.js';
 import { assembly, className, exhibits } from './exhibits.js';
 
-const api = location.hostname.endsWith('.github.io')
+const github = location.hostname.endsWith('.github.io');
+const api = github
   ? 'https://yuen-long-community-exhibition.lui-david-1529.chatgpt.site/api/visit' : '/api/visit';
 const randomKey = () => crypto.randomUUID().replaceAll('-','');
 const hall = assembly ? 'assembly' : 'class-' + className;
@@ -24,11 +25,15 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
         <input name="alias" maxlength="12" required autocomplete="off"></label>
       <label>${t('房間碼','Room code')}
         <input name="room" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" autocomplete="off"></label>
-      <p>${t('同學輸入相同房間碼就可以會合。用 4 至 12 個英文字母或數字，每房最多 12 人。','Share a code of 4–12 letters or numbers with your classmates. Up to 12 visitors per room.')}</p>
+      <p>${t('自訂房間碼即可開房。同學輸入相同碼就可加入。用 4 至 12 個英文字母或數字，不分大小寫，每房最多 12 人。','Choose any code of 4–12 letters or numbers to start a room. Classmates join with the same code, ignoring case. Up to 12 visitors per room.')}</p>
       <div id="outfits"></div>
       <div class="party-actions"><button type="submit" class="primary-button"></button>
       <button type="button" id="leave-room" class="text-button">${t('離開房間','Leave room')}</button></div>
       <p role="status"></p>
+      <div id="recovery" hidden>
+        <button type="button" class="text-button"></button>
+        <a class="text-button" hidden></a>
+      </div>
     </form>
     <div id="roster"></div>`;
   stage.append(dialog);
@@ -36,12 +41,22 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   const submit = form.querySelector('[type=submit]');
   const leave = form.querySelector('#leave-room');
   const status = form.querySelector('[role=status]');
+  const recovery = form.querySelector('#recovery');
+  const retry = recovery.querySelector('button');
+  const alternate = recovery.querySelector('a');
+  retry.textContent = t('立即重試','Retry now');
+  retry.onclick = () => start();
+  alternate.textContent = t('用主站加入同房','Join via main site');
+  alternate.hidden = !github;
   const roster = dialog.querySelector('#roster');
   const room = form.elements.room;
   const alias = form.elements.alias;
   const id = randomKey();
   alias.value = t('同學','Guest') + id.slice(0,3);
-  room.value = id.slice(0,6).toUpperCase();
+  const invited = new URLSearchParams(location.hash.slice(1)).get('join');
+  const validInvite = invited && /^[a-z0-9]{4,12}$/i.test(invited);
+  room.value = (validInvite ? invited : id.slice(0,6)).toUpperCase();
+  if (validInvite) dialog.showModal();
   for (const [field,title,colors] of outfits) {
     const group = document.createElement('fieldset');
     group.innerHTML = '<legend>' + title + '</legend>';
@@ -58,6 +73,9 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     form.querySelector('#outfits').append(group);
   }
   let arriving = false;
+  let failures = 0;
+  let pending;
+  let lastSuccess = 0;
   let session, timer, generation = 0, players = [], previousRoster = '';
   const area = () => exhibits[currentStreet()]?.id ?? hall;
   function render() {
@@ -97,19 +115,56 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   async function poll(token) {
     if (!session || token !== generation || document.hidden) return;
     const viewer = getViewer();
-    if (!viewer) return;
+    if (!viewer) {
+      timer = setTimeout(() => poll(token), 1500);
+      return;
+    }
     const place = area();
     const payload = {...session,area:place,...viewer.snapshot()};
+    pending = new AbortController();
+    const controller = pending;
+    const deadline = setTimeout(() => controller.abort(), 11000);
+    let list;
     try {
-      const response = await fetch(api,{method:'POST',body:JSON.stringify(payload),signal:AbortSignal.timeout(7500)});
+      const response = await fetch(api, {
+        method: 'POST', body: JSON.stringify(payload), signal: controller.signal,
+        credentials: 'omit', cache: 'no-store',
+      });
       if (token !== generation) return;
-      if (response.status === 409) {
+      if (response.status === 400 || response.status === 409) {
         disconnect();
-        status.textContent = t('房間已滿，請另選房間碼。','Room full. Choose another code.');
+        status.textContent = response.status === 409
+          ? t('房間已滿，請另選房間碼。','Room full. Choose another code.')
+          : t('請檢查暱稱及房間碼。','Check your nickname and room code.');
+        if (!dialog.open) dialog.showModal();
         return;
       }
       if (!response.ok) throw Error();
-      const list = await response.json();
+      list = await response.json();
+      if (!Array.isArray(list)) throw new Error('Unexpected visitor response');
+    } catch {
+      if (token !== generation) return;
+      failures++;
+      const delay = Math.min(8000, 800 * 2 ** Math.min(failures - 1, 4));
+      timer = setTimeout(() => poll(token), delay);
+      if (Date.now() - lastSuccess < 6000 && failures < 3) return;
+      players = [];
+      render();
+      recovery.hidden = false;
+      button.textContent = t('重新連線中','Reconnecting');
+      status.textContent = t('正自動重試，毋須再輸入房間碼。','Retrying automatically with the same room code.');
+      viewer.showPlayers([]);
+      return;
+    } finally {
+      clearTimeout(deadline);
+      if (pending === controller) pending = null;
+    }
+    if (token !== generation) return;
+    failures = 0;
+    lastSuccess = Date.now();
+    recovery.hidden = true;
+    timer = setTimeout(() => poll(token), list.length ? 340 : 1000);
+    try {
       if (token !== generation) return;
       players = list;
       if (arriving) {
@@ -120,23 +175,22 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       viewer.showPlayers(players.filter(p=>p.area===area()));
       status.textContent = session.room + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 12';
       render();
-      timer = setTimeout(()=>poll(token),players.length ? 280 : 1000);
-    } catch {
-      if (token !== generation) return;
-      players = [];
-      viewer.showPlayers([]);
-      render();
-      button.textContent = t('重新連線中','Reconnecting');
-      status.textContent = t('暫時未能連線，正自動重試。','Connection interrupted. Retrying…');
-      timer = setTimeout(()=>poll(token),3000);
+    } catch (error) {
+      console.warn('Visitor display failed', error);
+      status.textContent = t('已連線，角色顯示出錯。','Connected, but avatars could not be displayed.');
     }
   }
   function start() {
+    pending?.abort();
+    failures = 0;
     clearTimeout(timer);
     poll(++generation);
   }
   function disconnect() {
     ++generation;
+    pending?.abort();
+    lastSuccess = 0;
+    recovery.hidden = true;
     clearTimeout(timer);
     if (session) fetch(api, {method:'POST',body:JSON.stringify({...session,leave:true}),keepalive:true}).catch(()=>{});
     session = null;
@@ -159,10 +213,21 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       return;
     }
     room.value = room.value.toUpperCase();
+    if (github) {
+      const url = new URL(document.documentElement.lang.startsWith('en') ? '/en/' : '/', api);
+      url.search = location.search;
+      url.hash = 'join=' + room.value;
+      alternate.href = url.href;
+    }
     const data = new FormData(form);
     const style = Object.fromEntries(outfits.map(([field])=>[field,Number(data.get(field))]));
     arriving = !session;
     session = {key:id,room:room.value,name,...style};
+    if (!getViewer()) {
+      session = null;
+      status.textContent = t('請等展館載入後再加入。','Wait for the gallery to load before joining.');
+      return;
+    }
     getViewer().dress(style);
     status.textContent = t('連線中…','Connecting…');
     render();
@@ -172,6 +237,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     if (stage.dataset.menu === 'true') document.getElementById('game-menu').click();
   };
   document.addEventListener('visibilitychange',()=>{if (session && !document.hidden) start();});
+  window.addEventListener('online', () => { if (session) start(); });
   window.addEventListener('pagehide',disconnect);
   render();
 }

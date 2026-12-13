@@ -10,7 +10,8 @@ function nameTag(name) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#10394cef';
   ctx.beginPath();
-  ctx.roundRect(0, 0, 512, 100, 38);
+  if (ctx.roundRect) ctx.roundRect(0, 0, 512, 100, 38);
+  else ctx.rect(0, 0, 512, 100);
   ctx.fill();
   ctx.fillStyle = 'white';
   ctx.font = 'bold 58px sans-serif';

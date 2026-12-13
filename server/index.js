@@ -8,6 +8,13 @@ export default {
     if (origin && origin !== url.origin && !allowedOrigins.has(origin)) return new Response(null, {status:403});
     const headers = {'Cache-Control':'no-store','Access-Control-Allow-Origin':origin || url.origin, Vary:'Origin'};
     const reply = (data, status=200) => Response.json(data, {status,headers});
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {status:204, headers:{
+        ...headers, 'Access-Control-Allow-Methods':'POST, OPTIONS',
+        'Access-Control-Allow-Headers':'Content-Type, Cache-Control, Pragma',
+        'Access-Control-Max-Age':'600',
+      }});
+    }
     if (request.method !== 'POST') return reply({},405);
     const body = await request.text();
     if (body.length > 700) return reply({},413);
