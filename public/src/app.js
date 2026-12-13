@@ -60,7 +60,7 @@ const neighbours = [
   ['陳姑娘', 'Ms Chan', '帶住小朋友出街，我會揀闊啲嘅行人路。你覺得邊條最好行？', 'With young children, I prefer wide pavements. Which street would you take?'],
   ['小晴', 'Ching', '放學後我想同朋友玩。你會喺邊度加個遊樂場？', 'I want to play with friends after school. Where would you add a playground?'],
   ['阿健', 'Kin', '我鍾意晨跑。你可唔可以沿住綠地設計一條跑步路線？', 'I run in the morning. Could you plan a route along the green spaces?'],
-  ['嘉敏', 'Carmen', '夏天等車好熱。你覺得邊度最需要加個上蓋？', 'Waiting in the sun gets hot. Where would a shelter help most?'],
+  ['晴晴', 'Sunny', '夏天等車好熱。你覺得邊度最需要加個上蓋？', 'Waiting in the sun gets hot. Where would a shelter help most?'],
   ['梁伯', 'Mr Leung', '行得耐想坐低唞下。你會將長椅擺喺邊度？', 'I like a rest on long walks. Where would you put a bench?'],
   ['林老師', 'Ms Lam', '你會點樣由呢度行去最近嘅綠地？試吓用右下角嘅地圖搵路。', 'How would you walk to the nearest green space? Try the map in the lower right.'],
 ];
