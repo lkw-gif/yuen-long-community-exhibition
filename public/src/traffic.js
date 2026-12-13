@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { makeAvatar } from './avatar.js';
+import { makeAvatar, residentsCount } from './avatar.js';
 import { alongRoad } from './road-network.js';
 import { passable } from './navigation.js';
 
@@ -64,9 +64,6 @@ export function makeCar(colour, bus = false) {
   return group;
 }
 
-const peopleColours = ['#9b5055', '#54748b', '#b08c47', '#60674e', '#684e68', '#418480'];
-const skinTones = ['#bf8d6f', '#a6785e', '#d3a78b'];
-
 export function createTraffic(scene, paths, bounds, blockers) {
   const ordered = [...paths].sort((a, b) => b.length - a.length);
   const vehicleRoutes = ordered.slice(0, 3);
@@ -77,9 +74,9 @@ export function createTraffic(scene, paths, bounds, blockers) {
     scene.add(car);
     vehicles.push({ car, path, travelled: path.length * [.17, .41, .67][i], speed: i === 1 ? 4.7 : 6.3 });
   }
-  for (let i = 0; i < peopleColours.length; i += 1) {
+  for (let i = 0; i < residentsCount; i += 1) {
     const path = ordered[i % ordered.length];
-    const person = makeAvatar({ top: peopleColours[i], tone: skinTones[i % skinTones.length], bag: ['#687277', '#9e785a'][i % 2] });
+    const person = makeAvatar({ index: i });
     scene.add(person.group, person.shadow);
     residents.push({ person, path, travelled: path.length * (.12 + .11 * i), speed: .75 + i % 3 * .17, side: i % 2 ? -1 : 1 });
   }
@@ -104,7 +101,7 @@ export function createTraffic(scene, paths, bounds, blockers) {
       const allowed = passable(bounds, blockers, position.x, position.z, .29);
       item.person.group.visible = allowed;
       item.person.shadow.visible = allowed;
-      item.person.pose(position.x, position.z, position.yaw, .31, item.travelled * 5.6, seconds > 0);
+      if (allowed) item.person.pose(position.x, position.z, position.yaw, .31, item.travelled * 5.6, seconds > 0);
     }
   }
   step(0);

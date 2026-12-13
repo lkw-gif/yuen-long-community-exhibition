@@ -5,7 +5,7 @@ const { clamp, lerp, damp } = THREE.MathUtils;
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Bake rigid details together so a sleeve or a backpack only takes one draw call.
-function buildParts() {
+export function buildParts(lightweight = false) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .79 });
   const parts = new Map();
   function add(parent, geometry, tint, x,y,z, rx,ry,rz) {
@@ -19,10 +19,12 @@ function buildParts() {
     geometry.dispose();
   }
   function box(parent, tint, x,y,z, w,h,d, bevel=.02, rx=0,ry=0,rz=0) {
-    add(parent,new RoundedBoxGeometry(w,h,d,bevel>.055 ? 3 : 1,bevel),tint,x,y,z,rx,ry,rz);
+    const shape = lightweight && bevel < .035 ? new THREE.BoxGeometry(w,h,d).toNonIndexed()
+      : new RoundedBoxGeometry(w,h,d,!lightweight && bevel>.055 ? 3 : 1,bevel);
+    add(parent,shape,tint,x,y,z,rx,ry,rz);
   }
   function oval(parent, tint, x,y,z, w,h,d, rz=0, taper=0) {
-    const geo = new THREE.SphereGeometry(1,12,8).toNonIndexed();
+    const geo = new THREE.SphereGeometry(1,lightweight ? 7 : 12,lightweight ? 5 : 8).toNonIndexed();
     const p = geo.attributes.position;
     for (let i=0; i<p.count; i++) {
       const t = p.getY(i);

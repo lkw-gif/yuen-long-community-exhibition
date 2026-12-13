@@ -1,137 +1,119 @@
 import * as THREE from '../vendor/three.module.min.js';
+import { buildParts } from './visitor.js';
 
-const THIGH = .43;
-const SHIN = .414;
-const CYCLE = Math.PI * 2;
+// Hair style, hair colour, complexion, outfit, top, trousers, accent, height.
+const styles = [
+  ['swept','#45251d','#f4b580','hoodie','#bb414b','#233652','#ffbe58',.94],
+  ['bun','#211d26','#d99260','cardigan','#486caf','#28354a','#f8cf84',.98],
+  ['curls','#39231e','#955d41','stripes','#eca635','#304e62','#fff4dc',.88],
+  ['cap','#27222a','#eab17a','sport','#287267','#273348','#f9e9ba',1],
+  ['bob','#76382e','#f2bb93','scarf','#854a86','#353048','#ff9967',.92],
+  ['silver','#a09e9e','#d69a72','vest','#326081','#65493a','#ece3cd',.96],
+];
+export const residentsCount = styles.length;
 
-export function makeAvatar({ top = '#2c7b75', tone = '#bb896a', bag = '#bd784c' } = {}) {
+export function makeAvatar({ index }) {
+  const [style,hair,skin,outfit,top,pants,accent,height] = styles[index];
   const group = new THREE.Group();
-  group.name = '參觀者';
-  group.visible = false;
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  const oval = new THREE.SphereGeometry(1, 16, 10);
-  const capsule = new THREE.CapsuleGeometry(.5, 1, 5, 12);
-  const material = color => new THREE.MeshStandardMaterial({ color, roughness: .78 });
-  const jacket = material(top);
-  const seam = material(new THREE.Color(top).multiplyScalar(.72));
-  const trousers = material('#293947');
-  const shoe = material('#e9e6d9');
-  const sole = material('#c3c4bc');
-  const skin = material(tone);
-  const hair = material('#2b2930');
-  const pack = material(bag);
-  const packTrim = material(new THREE.Color(bag).multiplyScalar(.62));
-
-  function piece(parent, geometry, mat, x, y, z, sx, sy, sz) {
-    const mesh = new THREE.Mesh(geometry, mat);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(sx, sy, sz);
-    parent.add(mesh);
-    return mesh;
-  }
-
-  function joint(parent, x, y, z = 0) {
+  group.name = 'Resident ' + style;
+  group.scale.setScalar(height);
+  const {box,oval,finish} = buildParts(true);
+  function joint(parent,x,y) {
     const pivot = new THREE.Group();
-    pivot.position.set(x, y, z);
+    pivot.position.set(x,y,0);
     parent.add(pivot);
     return pivot;
   }
-
-  const hips = joint(group, 0, .893);
-  const torso = joint(hips, 0, .015);
-  piece(hips, oval, trousers, 0, -.012, 0, .172, .112, .102);
-  piece(torso, capsule, jacket, 0, .267, 0, .404, .28, .222);
-  piece(torso, box, seam, 0, .265, -.106, .014, .36, .02);
-  piece(torso, oval, seam, 0, .504, .029, .118, .089, .107);
-  piece(torso, oval, skin, 0, .548, -.007, .056, .085, .058);
-  const head = joint(torso, 0, .675, -.016);
-  piece(head, oval, skin, 0, 0, -.016, .109, .137, .103);
-  piece(head, oval, hair, 0, .053, .018, .110, .105, .100);
-  piece(head, oval, skin, 0, -.014, -.112, .025, .028, .021);
-  for (const side of [-1, 1]) {
-    piece(head, oval, skin, side * .103, -.013, .004, .017, .034, .023);
-    piece(head, oval, hair, side * .038, .011, -.102, .009, .009, .006);
+  const hips = joint(group,0,.86);
+  const torso = joint(hips,0,0);
+  const head = joint(torso,0,.715);
+  const ink='#291e24', white='#fff9ee';
+  box(head,skin,0,0,0,.54,.48,.49,.095);
+  box(head,hair,0,.166,.026,.578,.222,.485,.086);
+  box(head,hair,0,.05,.182,.54,.31,.174,.07);
+  for (const s of [-1,1]) {
+    oval(head,skin,s*.265,-.035,0,.037,.058,.044);
+    oval(head,ink,s*.103,-.019,-.246,.024,index===2 ? .032 : .044,.011);
+    oval(head,white,s*.099,-.004,-.256,.007,.009,.004);
+    oval(head,hair,s*.105,.064,-.245,.047,.011,.008,s*(index%3-1)*.14);
+    if (style==='silver'||style==='bun') {
+      for (const t of [-1,1]) {
+        box(head,ink,s*.1,-.017+t*.064,-.263,.165,.014,.014);
+        box(head,ink,s*.1+t*.076,-.017,-.263,.014,.13,.014);
+      }
+    }
+    if (style==='bob'||style==='curls') oval(head,'#d77361',s*.157,-.084,-.245,.034,.014,.006);
+    if (style==='bob'||style==='bun') box(head,hair,s*.259,.005,.013,.086,style==='bob' ? .454:.268,.358,.04);
+  }
+  if (style==='silver'||style==='bun') box(head,ink,0,-.01,-.264,.043,.014,.012);
+  if (style==='curls') oval(head,ink,0,-.115,-.245,.058,.033,.008);
+  else for(let i=-2;i<=2;i++) box(head,ink,i*.025,-.136+i*i*(index===5 ? .002 : .005),-.246,.028,.012,.008,.002,0,0,i*(index===5 ? .16 : .37));
+  if (style==='cap') {
+    box(head,top,0,.208,0,.604,.208,.553,.095);
+    box(head,top,0,.124,-.293,.53,.04,.209);
+    box(head,accent,0,.205,-.278,.092,.069,.009);
+  } else if (style==='curls') {
+    for(let i=0;i<10;i++) oval(head,hair,.235*Math.sin(.628*i),.193+.028*(i%2),.206*Math.cos(.628*i),.112,.125,.108);
+  } else {
+    if (style==='bun') oval(head,hair,0,.304,.144,.174,.153,.157);
+    if (style==='bob') box(head,hair,0,-.02,.184,.588,.47,.2,.07);
+    for(let i=-2;i<=2;i++) oval(head,hair,i*.099,.192+.014*Math.sin(i*2),-.183,
+      .082,style==='swept'?.157:.104,.09,style==='bob' ? .09:style==='silver'?-.87:.67,.43);
   }
 
-  piece(torso, capsule, pack, 0, .286, .152, .302, .201, .145);
-  piece(torso, capsule, packTrim, 0, .210, .221, .228, .102, .048);
-  piece(torso, box, packTrim, 0, .472, .155, .081, .026, .036);
-  for (const x of [-.13, .13]) {
-    const strap = piece(torso, box, packTrim, x, .351, -.102, .029, .252, .029);
-    strap.rotation.z = x * .71;
+  box(torso,pants,0,-.012,0,.42,.16,.268,.053);
+  box(torso,top,0,.245,0,.49,.509,.313,.062);
+  if (outfit==='hoodie') {
+    box(torso,top,0,.416,.103,.542,.176,.351,.073);
+    for (const s of [-1,1]) box(torso,white,s*.05,.376,-.164,.013,.157,.015);
+    box(torso,accent,0,.263,.226,.396,.39,.187,.045);
+    box(torso,'#a86031',0,.201,.321,.304,.135,.045);
+    for (const s of [-1,1]) box(torso,accent,s*.176,.324,-.146,.045,.325,.04);
+  } else if (outfit==='scarf') {
+    box(torso,accent,.099,.305,-.174,.102,.326,.051);
+    box(torso,accent,0,.449,0,.534,.116,.408,.045);
+  } else if (outfit==='stripes') {
+    for (const y of [.14,.24,.34]) box(torso,accent,0,y,0,.493,.042,.32);
+  } else if (outfit==='sport') {
+    box(torso,accent,0,.238,-.157,.018,.47,.01);
+    box(torso,accent,-.127,.325,-.158,.077,.055,.014);
+  } else {
+    box(torso,white,0,.347,-.155,.185,.294,.017);
+    for (let i=0;i<3;i++) oval(torso,accent,0,.056+i*.057,-.159,.014,.014,.009);
   }
-
-  const arms = [];
-  const legs = [];
-  for (const side of [-1, 1]) {
-    const shoulder = joint(torso, side * .203, .438);
-    piece(shoulder, capsule, jacket, 0, -.115, 0, .117, .160, .114);
-    const elbow = joint(shoulder, 0, -.248);
-    piece(elbow, capsule, jacket, 0, -.104, 0, .093, .139, .088);
-    piece(elbow, capsule, skin, 0, -.237, -.012, .076, .061, .062);
-    arms.push({ shoulder, elbow });
-
-    const leg = joint(hips, side * .094, 0);
-    piece(leg, capsule, trousers, 0, -THIGH / 2, 0, .144, .264, .147);
-    const knee = joint(leg, 0, -THIGH);
-    piece(knee, capsule, trousers, 0, -SHIN / 2, 0, .117, .246, .111);
-    const ankle = joint(knee, 0, -SHIN);
-    piece(ankle, oval, shoe, 0, -.021, -.062, .063, .056, .119);
-    piece(ankle, oval, sole, 0, -.057, -.068, .066, .022, .125);
-    legs.push({ leg, knee, ankle });
+  const limbs = [];
+  for (const s of [-1,1]) {
+    const arm=joint(torso,s*.291,.426);
+    const sleeve=outfit==='vest'?accent:top;
+    box(arm,sleeve,0,-.157,0,.162,.445,.21,.05);
+    box(arm,accent,0,-.363,0,.164,.047,.21);
+    box(arm,skin,0,-.439,-.014,.146,.144,.166,.04);
+    const leg=joint(hips,s*.109,0);
+    box(leg,pants,0,-.2,0,.207,.418,.224,.04);
+    const knee=joint(leg,0,-.39);
+    box(knee,pants,0,-.18,0,.192,.384,.209,.04);
+    box(knee,white,0,-.381,-.042,.207,.154,.319,.045);
+    box(knee,top,0,-.451,-.042,.21,.04,.322);
+    limbs.push({s,arm,leg,knee});
   }
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({
-    color: '#26362e', transparent: true, opacity: .19, depthWrite: false,
+  finish();
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.354,14),new THREE.MeshBasicMaterial({
+    color:'#26362e',transparent:true,opacity:.19,depthWrite:false,
   }));
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.scale.set(.38, .25, 1);
-
-  return {
-    group, shadow,
-    pose(x, z, yaw, floor, phase, moving, seated = false, look = 0) {
-      group.position.set(x, floor, z);
-      group.rotation.y = -yaw;
-      shadow.position.set(x, floor + .019, z);
-      if (seated) {
-        // Seat top at 0.56 m. Rest the hips on it and keep both soles on the floor.
-        hips.position.y = .67;
-        torso.rotation.set(-.09, 0, 0);
-        head.rotation.y = -look * .48;
-        head.rotation.x = .18;
-        for (const [i, { leg, knee, ankle }] of legs.entries()) {
-          leg.rotation.x = 1.14;
-          knee.rotation.x = -1.14;
-          ankle.rotation.x = 0;
-          arms[i].shoulder.rotation.set(.46, 0, i ? -.10 : .10);
-          arms[i].elbow.rotation.x = .59;
-        }
-        return;
-      }
-      head.rotation.x = 0;
-      hips.position.y = .893 + (moving ? Math.cos(phase * 2) * .021 : 0);
-      torso.rotation.set(moving ? -.055 : 0, moving ? Math.sin(phase) * .086 : 0, moving ? Math.cos(phase) * .027 : 0);
-      head.rotation.y = -torso.rotation.y * .62;
-
-      for (let i = 0; i < legs.length; i += 1) {
-        const { leg, knee, ankle } = legs[i];
-        const { shoulder, elbow } = arms[i];
-        const cycle = ((phase / CYCLE + i * .5) % 1 + 1) % 1;
-        const stance = cycle < .57;
-        const progress = stance ? cycle / .57 : (cycle - .57) / .43;
-        const step = moving ? (stance ? progress * 2 - 1 : Math.cos(Math.PI * progress)) * .23 : 0;
-        const lift = moving && !stance ? Math.sin(Math.PI * progress) * .125 : 0;
-        const rise = hips.position.y - .079 - lift;
-        const distance = Math.min(Math.hypot(step, rise), THIGH + SHIN - .004);
-        const safeCos = THREE.MathUtils.clamp;
-        const hipAim = Math.atan2(-step, rise);
-        leg.rotation.x = hipAim + Math.acos(safeCos((THIGH ** 2 + distance ** 2 - SHIN ** 2) / (2 * THIGH * distance), -1, 1));
-        knee.rotation.x = Math.acos(safeCos((THIGH ** 2 + SHIN ** 2 - distance ** 2) / (2 * THIGH * SHIN), -1, 1)) - Math.PI;
-        ankle.rotation.x = -leg.rotation.x - knee.rotation.x + (lift ? Math.sin(progress * Math.PI) * .16 : 0);
-        const swing = moving ? Math.cos(cycle * CYCLE) : 0;
-        shoulder.rotation.x = -.32 * swing;
-        shoulder.rotation.z = i ? .12 : -.12;
-        elbow.rotation.x = .14 + (swing + 1) * .079;
-      }
-    },
-  };
+  shadow.rotation.x=-Math.PI/2;
+  return {group,shadow,pose(x,z,yaw,floor,phase,moving) {
+    group.position.set(x,floor,z);
+    group.rotation.y=-yaw;
+    shadow.position.set(x,floor+.019,z);
+    const swing=moving?Math.sin(phase):0;
+    hips.position.y=.861-.036*swing*swing;
+    torso.rotation.y=.095*swing;
+    head.rotation.y=-.07*swing+.13*Math.sin(phase*.23);
+    for (const {s,arm,leg,knee} of limbs) {
+      const bend=moving ? .56*Math.max(0,s*Math.cos(phase)):0;
+      leg.rotation.x=s*.31*swing+bend*.5;
+      knee.rotation.x=-bend;
+      arm.rotation.set(.075-s*.36*swing,0,s*.098);
+    }
+  }};
 }
