@@ -451,7 +451,20 @@ html.exhibition-expanded { overflow: hidden; }
   .stage[data-fullscreen=true] .scene-links button { font-size: .84rem; padding: .35rem .56rem; min-height: 2.5rem; }
 }
 
-#party-open { background: #08685e; color: white; }
+
+.stage-head, .stage-actions { flex-wrap:wrap; }
+.stage-actions { margin-left:auto; }
+#party-open {
+  display:inline-flex; align-items:center; gap:.35rem; border-radius:2rem;
+  background:#553699; color:white; padding-inline:.8rem; border:1px solid #402480;
+}
+#party-open:hover { background:#412777; }
+#party-open::before {
+  content:""; width:1.15rem; height:1.15rem; background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='8' cy='7' r='4'/%3E%3Ccircle cx='18' cy='8' r='3'/%3E%3Cpath d='M1 21v-2a7 7 0 0 1 14 0v2zm16 0v-2q0-4-2-6 8-1 8 6v2z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+@media(max-width:950px){.stage-actions button {padding-inline:.36rem}.stage-actions{gap:.15rem}}
+
 #party { width: min(27rem, 94vw); }
 #party form, #roster { padding: 0 1.15rem 1rem; }
 #party label { font-weight: 700; display: block; margin-bottom: .6rem; }
@@ -468,3 +481,6 @@ html.exhibition-expanded { overflow: hidden; }
 #roster button { white-space:nowrap; }
 
 #recovery:not([hidden]) { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+
+.visit-actions { display:flex; align-items:center; gap:.3rem; }
+@media(max-width:500px){.stage-actions{justify-content:center;width:100%}.stage-actions button{font-size:.8rem}#party-open{padding-inline:.55rem}}

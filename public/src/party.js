@@ -1,5 +1,5 @@
 import { local as t } from './language.js';
-import { assembly, className, exhibits } from './exhibits.js';
+import { assembly, hallClasses, className, exhibits } from './exhibits.js';
 
 const github = location.hostname.endsWith('.github.io');
 const api = github
@@ -18,14 +18,15 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   dialog.id = 'party';
   dialog.setAttribute('aria-labelledby','party-title');
   dialog.innerHTML = `
-    <div class="dialog-head"><h2 id="party-title">${t('同學同行','Visit together')}</h2>
+    <div class="dialog-head"><h2 id="party-title">${t('一齊參觀','Visit together')}</h2>
       <button class="close-button" type="button" aria-label="${t('關閉','Close')}">×</button></div>
     <form>
       <label>${t('暱稱（請用花名）','Nickname (use an alias)')}
         <input name="alias" maxlength="12" required autocomplete="off"></label>
       <label>${t('房間碼','Room code')}
-        <input name="room" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" autocomplete="off"></label>
-      <p>${t('自訂房間碼即可開房。同學輸入相同碼就可加入。用 4 至 12 個英文字母或數字，不分大小寫，每房最多 12 人。','Choose any code of 4–12 letters or numbers to start a room. Classmates join with the same code, ignoring case. Up to 12 visitors per room.')}</p>
+        <input name="room" list="class-rooms" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" autocomplete="off"></label>
+      <datalist id="class-rooms">${hallClasses.map(name=>'<option value="'+name+'01"></option>').join('')}</datalist>
+      <p id="room-help"></p>
       <div id="outfits"></div>
       <div class="party-actions"><button type="submit" class="primary-button"></button>
       <button type="button" id="leave-room" class="text-button">${t('離開房間','Leave room')}</button></div>
@@ -55,7 +56,10 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   alias.value = t('同學','Guest') + id.slice(0,3);
   const invited = new URLSearchParams(location.hash.slice(1)).get('join');
   const validInvite = invited && /^[a-z0-9]{4,12}$/i.test(invited);
-  room.value = (validInvite ? invited : id.slice(0,6)).toUpperCase();
+  const row = new URLSearchParams(location.search).get('row');
+  const home = assembly && hallClasses.includes(row) ? row : className;
+  room.value = (validInvite ? invited : home + '01').toUpperCase();
+  let previousRoom, savedSession, profile;
   if (validInvite) dialog.showModal();
   for (const [field,title,colors] of outfits) {
     const group = document.createElement('fieldset');
@@ -80,7 +84,13 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   const area = () => exhibits[currentStreet()]?.id ?? hall;
   function render() {
     const count = players.length + 1;
-    button.textContent = session ? t('同行 · ','Room · ')+count : t('多人同行','Multiplayer');
+    const outside = currentStreet() >= 0;
+    room.closest('label').hidden = outside;
+    room.disabled = outside;
+    dialog.querySelector('#room-help').textContent = outside
+      ? t('同一作品嘅訪客會自動加入同一個社區，最多 18 人。','Visitors to this project share one street, up to 18 people.')
+      : t('每班一間預設房，最多 18 人。可以直接加入，或自訂 4–12 個英文字母或數字。','Join the default class room (up to 18), or choose a code of 4–12 letters or digits.');
+    button.textContent = session ? t('一齊參觀 · ','Together · ')+count : t('一齊參觀','Visit together');
     submit.textContent = session ? t('更新角色','Save changes') : t('加入房間','Join room');
     room.readOnly = !!session;
     leave.hidden = !session;
@@ -134,7 +144,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       if (response.status === 400 || response.status === 409) {
         disconnect();
         status.textContent = response.status === 409
-          ? t('房間已滿，請另選房間碼。','Room full. Choose another code.')
+          ? currentStreet() >= 0 ? t('社區已滿 18 人，可單人參觀或稍後再加入。','Street full (18). Explore solo or try again later.') : t('房間已滿，請另選房間碼。','Room full. Choose another code.')
           : t('請檢查暱稱及房間碼。','Check your nickname and room code.');
         if (!dialog.open) dialog.showModal();
         return;
@@ -163,7 +173,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     failures = 0;
     lastSuccess = Date.now();
     recovery.hidden = true;
-    timer = setTimeout(() => poll(token), list.length ? 340 : 1000);
+    timer = setTimeout(() => poll(token), list.length >= 10 ? 550 : list.length ? 340 : 1000);
     try {
       if (token !== generation) return;
       players = list;
@@ -173,7 +183,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
         arriving = false;
       }
       viewer.showPlayers(players.filter(p=>p.area===area()));
-      status.textContent = session.room + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 12';
+      status.textContent = (currentStreet() >= 0 ? t('社區','Street') : session.room) + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 12';
       render();
     } catch (error) {
       console.warn('Visitor display failed', error);
@@ -216,18 +226,19 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     if (github) {
       const url = new URL(document.documentElement.lang.startsWith('en') ? '/en/' : '/', api);
       url.search = location.search;
-      url.hash = 'join=' + room.value;
+      url.hash = currentStreet() >= 0 ? 'street=' + area() : 'join=' + room.value;
       alternate.href = url.href;
     }
     const data = new FormData(form);
     const style = Object.fromEntries(outfits.map(([field])=>[field,Number(data.get(field))]));
     arriving = !session;
-    session = {key:id,room:room.value,name,...style};
+    session = {street:exhibits[currentStreet()]?.id,key:id,room:room.value,name,...style};
     if (!getViewer()) {
       session = null;
       status.textContent = t('請等展館載入後再加入。','Wait for the gallery to load before joining.');
       return;
     }
+    profile = {name,...style};
     getViewer().dress(style);
     status.textContent = t('連線中…','Connecting…');
     render();
@@ -240,4 +251,46 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   window.addEventListener('online', () => { if (session) start(); });
   window.addEventListener('pagehide',disconnect);
   render();
+  return function changeRoom() {
+    const project = exhibits[currentStreet()];
+    if (project && !previousRoom) {
+      previousRoom = room.value;
+      savedSession = session;
+    }
+    disconnect();
+    if (project) {
+      room.value = 'CITY';
+      const style = profile ?? {name:t('同學','Guest') + id.slice(0,3),coat:0,skin:0,pack:0};
+      session = {street:project.id,key:id,room:room.value,...style};
+      for (const [field] of outfits) form.elements[field].value = style[field];
+      alias.value = session.name;
+      if (github) {
+        const link = new URL(location.href);
+        link.hostname = new URL(api).hostname;
+        link.pathname = document.documentElement.lang.startsWith('en') ? '/en/' : '/';
+        link.hash = 'street=' + project.id;
+        alternate.href = link.href;
+      }
+    } else {
+      room.value = previousRoom || room.value;
+      previousRoom = null;
+      session = savedSession ? {...savedSession,...profile} : null;
+      savedSession = null;
+      if (session) {
+        alias.value = session.name;
+        for (const [field] of outfits) form.elements[field].value = session[field];
+        getViewer()?.dress(session);
+      }
+      if (github) {
+        const link = new URL(alternate.href || api);
+        link.hash = 'join=' + room.value;
+        alternate.href = link.href;
+      }
+    }
+    render();
+    if (session) {
+      arriving = true;
+      start();
+    }
+  };
 }

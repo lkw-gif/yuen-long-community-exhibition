@@ -1,4 +1,4 @@
-import { createPeers } from './peers.js?v=29';
+import { createPeers } from './peers.js?v=30';
 import { guide } from './guide.js';
 import { drawPlan } from './hall-graphics.js';
 import { SIZE } from './exhibits.js';
@@ -579,9 +579,11 @@ export function createViewer(viewport, events, processImages) {
     },
     makeSpace(others) {
       if (driving || standingPose) return;
-      for (const offset of [0, 1.4, -1.4, 2.8, -2.8, 4.2, -4.2]) {
-        const x = pose.x + offset * Math.cos(pose.yaw);
-        const z = pose.z + offset * Math.sin(pose.yaw);
+      for (let i = 0; i < 49; i++) {
+        const offset = [0,1,-1,2,-2,3,-3][i % 7] * 1.3;
+        const depth = [0,1,-1,2,-2,3,-3][Math.floor(i / 7)] * 1.3;
+        const x = pose.x + offset * Math.cos(pose.yaw) - depth * Math.sin(pose.yaw);
+        const z = pose.z + offset * Math.sin(pose.yaw) + depth * Math.cos(pose.yaw);
         if (!passable(state.bounds,state.blockers,x,z,.35)) continue;
         if (others.some(p=>Math.hypot(p.x-x,p.z-z)<.95)) continue;
         pose.x=x;

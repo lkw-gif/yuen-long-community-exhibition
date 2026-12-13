@@ -20,9 +20,12 @@ export default {
     if (body.length > 700) return reply({},413);
     let payload;
     try { payload = JSON.parse(body); } catch { return reply({},400); }
-    const {room, key, name, area, x, z, yaw, mode, coat, skin, pack, leave} = payload || {};
-    if (typeof room !== 'string' || !/^[A-Z0-9]{4,12}$/.test(room) ||
+    const {room:code, street, key, name, area, x, z, yaw, mode, coat, skin, pack, leave} = payload || {};
+    if (typeof code !== 'string' || !/^[A-Z0-9]{4,12}$/.test(code) ||
         typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key)) return reply({},400);
+    if (street !== undefined && (typeof street !== 'string' || !/^[a-z0-9-]{1,36}$/.test(street) ||
+        (!leave && street !== area))) return reply({},400);
+    const room = street ? 'street:' + street : code;
     const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(room + ':' + key));
     const id = Array.from(new Uint8Array(digest).slice(0,12), n=>n.toString(16).padStart(2,'0')).join('');
     const db = env.DB;
@@ -40,7 +43,7 @@ export default {
     const [, , snapshot] = await db.batch([
       db.prepare('DELETE FROM visitors WHERE seen < ?').bind(now-12000),
       db.prepare(`INSERT INTO visitors (room,id,seen,data)
-        SELECT ?,?,?,? WHERE (SELECT count(*) FROM visitors WHERE room=?) < 12
+        SELECT ?,?,?,? WHERE (SELECT count(*) FROM visitors WHERE room=?) < 18
           OR EXISTS (SELECT 1 FROM visitors WHERE room=? AND id=?)
         ON CONFLICT(room,id) DO UPDATE SET seen=excluded.seen,data=excluded.data`)
         .bind(room,id,now,data,room,room,id),

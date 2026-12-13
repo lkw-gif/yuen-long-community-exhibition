@@ -7,9 +7,9 @@
     <meta name="description" content="參觀 2D 班四組同學嘅元朗社區設計，再行入佢哋設計嘅 3D 街區。">
     <title>元朗社區設計｜2D 虛擬展覽</title>
     <link rel="icon" href="./favicon.png">
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css?v=30">
     <link rel="modulepreload" href="./src/exhibits.js">
-    <script type="module" src="./src/app.js?v=29"></script>
+    <script type="module" src="./src/app.js?v=30"></script>
   </head>
   <body>
     <header class="site-bar">
@@ -47,7 +47,10 @@
               <button id="follow-view" type="button" aria-pressed="false" title="第三人稱步行 / Third-person walking"><span class="zh" lang="zh-Hant-HK">第三人稱</span> <span class="en" lang="en">Third person</span></button>
               <button id="drive-view" type="button" aria-pressed="false" hidden><span class="zh" lang="zh-Hant-HK">駕車</span> <span class="en" lang="en">Drive</span></button>
               <button id="overview" type="button" aria-pressed="false"><span class="zh" lang="zh-Hant-HK">俯瞰</span> <span class="en" lang="en">Overview</span></button>
+              <div class="visit-actions">
               <button id="reset" type="button" class="reset" aria-label="返回起點 / Return to start" title="返回起點 / Return to start"><span aria-hidden="true">↺</span><span class="reset-label"><span class="zh" lang="zh-Hant-HK">起點</span> <span class="en" lang="en">Start</span></span></button>
+              <button type="button" id="party-open" aria-haspopup="dialog" disabled>一齊參觀</button>
+              </div>
               <button id="fullscreen-toggle" type="button" class="fullscreen-toggle" aria-controls="stage">
                 <span class="fullscreen-icon" aria-hidden="true"></span><span id="fullscreen-label"><span class="zh" lang="zh-Hant-HK">全畫面</span> <span class="en" lang="en">Full screen</span></span>
               </button>
@@ -62,7 +65,6 @@
             </div>
             <div class="orientation" id="orientation" hidden aria-hidden="true"><span>N</span><span id="needle">◆</span></div>
             <div class="scene-links" id="scene-links" hidden>
-              <button class="floating-button" type="button" id="party-open" aria-haspopup="dialog"></button>
               <button class="floating-button" type="button" id="guide-start" hidden><span class="zh">自動導賞</span><span class="en">Guided tour</span></button>
               <button class="floating-button night-toggle" id="night-toggle" type="button" aria-pressed="false" hidden><span class="night-icon" aria-hidden="true">☾</span> <span class="zh" lang="zh-Hant-HK">夜間模式</span> <span class="en" lang="en">Night mode</span></button>
               <button class="floating-button process-open" id="gallery-view" type="button" hidden><span class="zh">製作畫廊</span><span class="en">Gallery</span></button>

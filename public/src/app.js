@@ -1,4 +1,4 @@
-import { mountParty } from './party.js?v=29';
+import { mountParty } from './party.js?v=30';
 import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
@@ -111,7 +111,7 @@ let returnTarget;
 let imageView = 'model';
 let angle = 1;
 
-mountParty(stage, () => available ? viewer : null, () => street, (index, player) => {
+const changeRoom = mountParty(stage, () => available ? viewer : null, () => street, (index, player) => {
   if (street !== index) {
     street = index;
     near = -1;
@@ -246,7 +246,7 @@ function update() {
     local('W／S 向前或倒車 · A／D 轉軚', 'W/S to move · A/D to steer');
   else if (touch.matches) controlsText.textContent = local('拖搖桿移動 · 另一指拖畫面轉向', 'Drag the stick to move · Drag the scene to look');
   else controlsText.innerHTML = keyboardControls;
-  for (const id of ['walk-view', 'follow-view', 'drive-view', 'overview', 'reset']) get(id).disabled = !available;
+  for (const id of ['walk-view', 'follow-view', 'drive-view', 'overview', 'reset', 'party-open']) get(id).disabled = !available;
   for (const [id, mode] of [['walk-view', 'walk'], ['follow-view', 'follow'], ['drive-view', 'drive'], ['overview', 'overview']]) {
     get(id).setAttribute('aria-pressed', String(view === mode));
   }
@@ -310,6 +310,7 @@ function fail3D() {
   get('loading').hidden = true;
   get('no-webgl').hidden = false;
   street = -1;
+  changeRoom();
   near = -1;
   view = 'walk';
   update();
@@ -322,7 +323,7 @@ async function init() {
   get('no-webgl').hidden = true;
   try {
     const [{ createViewer }, { prepareProcessBoard }] = await Promise.all([
-      import('./viewer.js?v=29'), import('./hall-graphics.js'),
+      import('./viewer.js?v=30'), import('./hall-graphics.js'),
     ]);
     viewer = createViewer(viewport, {
       walk, openRecord, neighbour: showNeighbour,
@@ -345,6 +346,13 @@ async function init() {
     available = true;
     if (assembly && new URLSearchParams(location.search).get('view') === 'gallery') viewer.visitGallery();
     viewer.setTraffic(animateStreet);
+    const target = new URLSearchParams(location.hash.slice(1)).get('street');
+    const destination = exhibits.findIndex(item => item.id === target);
+    if (destination >= 0) {
+      update();
+      selection = destination;
+      get('enter-street').click();
+    }
     viewer.setHallNight(hallNight);
     if (new URLSearchParams(location.search).get('view') === 'follow') setView('follow');
     viewport.dataset.ready = 'true';
@@ -361,6 +369,7 @@ get('enter-street').addEventListener('click', () => {
   if (selection !== street) {
     viewer.load(exhibits[selection]);
     street = selection;
+    changeRoom();
     near = -1;
     setView(view === 'follow' || view === 'drive' ? 'follow' : 'walk');
     announce(local(`已進入${groupText(exhibits[street])}社區`, `Entered Group ${exhibits[street].group}'s neighbourhood.`));
@@ -376,6 +385,7 @@ get('return-hall').addEventListener('click', () => {
   viewer.focusTable(group);
   selection = group;
   street = -1;
+  changeRoom();
   near = -1;
   setView(view === 'follow' || view === 'drive' ? 'follow' : 'walk');
   viewport.focus({ preventScroll: true });
