@@ -21,10 +21,11 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     <div class="dialog-head"><h2 id="party-title">${t('一齊參觀','Visit together')}</h2>
       <button class="close-button" type="button" aria-label="${t('關閉','Close')}">×</button></div>
     <form>
+      <div id="connection"></div>
       <label>${t('暱稱','Nickname')}
-        <input name="alias" maxlength="12" required autocomplete="off"></label>
+        <input name="alias" enterkeyhint="next" maxlength="12" required autocomplete="off"></label>
       <label>${t('房間碼','Room code')}
-        <input name="room" autocapitalize="characters" spellcheck="false" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" autocomplete="off"></label>
+        <input name="room" enterkeyhint="done" autocorrect="off" autocapitalize="characters" spellcheck="false" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" autocomplete="off"></label>
       <div id="class-rooms" role="group" aria-label="${t('班別預設房','Class rooms')}">
         ${hallClasses.map(name=>'<button type="button" data-code="'+name+'01">'+name+'</button>').join('')}
       </div>
@@ -51,6 +52,21 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   retry.onclick = () => start();
   alternate.textContent = t('用主站加入同房','Join via main site');
   alternate.hidden = !github;
+  const connection = dialog.querySelector('#connection');
+  const notice = document.createElement('div');
+  notice.id = 'network-notice';
+  notice.hidden = true;
+  stage.querySelector('#viewport').append(notice);
+  function hideRecovery() {
+    recovery.hidden = notice.hidden = true;
+    if (status.parentElement !== form) connection.after(status, recovery);
+  }
+  function showRecovery() {
+    recovery.hidden = false;
+    notice.hidden = dialog.open;
+    const target = dialog.open ? connection : notice;
+    if (status.parentElement !== target) target.append(status, recovery);
+  }
   const roster = dialog.querySelector('#roster');
   const room = form.elements.room;
   const alias = form.elements.alias;
@@ -62,7 +78,9 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   const home = assembly && hallClasses.includes(row) ? row : className;
   room.value = (validInvite ? invited : home + '01').toUpperCase();
   let previousRoom, savedSession, profile;
-  if (validInvite) dialog.showModal();
+  const transfer = new URLSearchParams(location.hash.slice(1));
+  const resume = !github && transfer.has('resume') && (validInvite || exhibits.some(e => e.id === transfer.get('street')));
+  if (validInvite && !resume) dialog.showModal();
   for (const [field,title,colors] of outfits) {
     const group = document.createElement('fieldset');
     group.innerHTML = '<legend>' + title + '</legend>';
@@ -78,6 +96,27 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     });
     form.querySelector('#outfits').append(group);
   }
+  if (resume) {
+    const nickname = transfer.get('resume') || '';
+    if (/^[\p{L}\p{N} _-]{1,12}$/u.test(nickname) && nickname.trim()) {
+      alias.value = nickname;
+      profile = {name:nickname};
+      for (const [field,,colors] of outfits) {
+        const value = Number(transfer.get(field));
+        profile[field] = colors[value] ? value : 0;
+        form.elements[field].value = profile[field];
+      }
+    }
+  }
+  alternate.onclick = event => {
+    if (!github || !session) return;
+    event.preventDefault();
+    const link = new URL(document.documentElement.lang.startsWith('en') ? '/en/' : '/',api);
+    link.search = location.search;
+    const {name,coat,pack,skin,street,room:code} = session;
+    link.hash = new URLSearchParams({...(street ? {street} : {join:code}),resume:name,coat,pack,skin});
+    location.assign(link.href);
+  };
   let arriving = false;
   let failures = 0;
   let pending;
@@ -93,7 +132,22 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     submit.textContent = !session ? t('加入房間','Join room')
       : session.room !== code ? t('轉房','Switch room') : t('更新角色','Save changes');
   }
-  room.oninput = refreshChoice;
+  room.oninput = () => {
+    const normalized = room.value.normalize('NFKC').replace(/\s/g,'').toUpperCase();
+    if (room.value !== normalized) {
+      const pos = room.selectionStart;
+      room.value = normalized;
+      room.setSelectionRange(pos,pos);
+    }
+    refreshChoice();
+  };
+  room.addEventListener('focus', () => room.select());
+  alias.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing && !room.disabled) {
+      event.preventDefault();
+      room.focus();
+    }
+  });
   for (const option of presets.children) {
     option.onclick = () => {
       room.value = option.dataset.code;
@@ -152,13 +206,14 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     pending = new AbortController();
     const controller = pending;
     const deadline = setTimeout(() => controller.abort(), 11000);
-    let list;
+    let list, responseCode;
     try {
       const response = await fetch(api, {
         method: 'POST', body: JSON.stringify(payload), signal: controller.signal,
-        credentials: 'omit', cache: 'no-store',
+        credentials: 'omit', headers: {'Content-Type':'text/plain;charset=UTF-8'},
       });
       if (token !== generation) return;
+      responseCode = response.status;
       if (response.status === 400 || response.status === 409) {
         disconnect();
         status.textContent = response.status === 409
@@ -178,9 +233,13 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       if (Date.now() - lastSuccess < 6000 && failures < 3) return;
       players = [];
       render();
-      recovery.hidden = false;
+      if (failures >= 2 || dialog.open) showRecovery();
       button.textContent = t('重新連線中','Reconnecting');
-      status.textContent = t('正自動重試，毋須再輸入房間碼。','Retrying automatically with the same room code.');
+      const issue = !navigator.onLine ? t('裝置離線','Offline') :
+        controller.signal.aborted ? t('連線逾時','Timed out') :
+        responseCode ? t('服務暫時未能回應','Service unavailable') + ' (' + responseCode + ')' :
+        t('未能連接多人服務','Cannot reach multiplayer');
+      status.textContent = issue + t('，正自動重試。',' · Retrying automatically.');
       viewer.showPlayers([]);
       return;
     } finally {
@@ -190,7 +249,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     if (token !== generation) return;
     failures = 0;
     lastSuccess = Date.now();
-    recovery.hidden = true;
+    hideRecovery();
     timer = setTimeout(() => poll(token), list.length >= 10 ? 550 : list.length ? 340 : 1000);
     try {
       if (token !== generation) return;
@@ -216,9 +275,10 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   }
   function disconnect() {
     ++generation;
+    failures = 0;
     pending?.abort();
     lastSuccess = 0;
-    recovery.hidden = true;
+    hideRecovery();
     clearTimeout(timer);
     if (session) fetch(api, {method:'POST',body:JSON.stringify({...session,leave:true}),keepalive:true}).catch(()=>{});
     session = null;
@@ -230,9 +290,12 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   button.onclick = () => {
     getViewer()?.resetInput();
     dialog.showModal();
+    if (failures) showRecovery();
+    dialog.scrollTop = 0;
   };
   dialog.querySelector('.close-button').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
+    if (session && failures >= 2) showRecovery();
     if (session) {
       room.value = session.room;
       refreshChoice();
@@ -253,6 +316,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       url.hash = currentStreet() >= 0 ? 'street=' + area() : 'join=' + room.value;
       alternate.href = url.href;
     }
+    hideRecovery();
     const data = new FormData(form);
     const style = Object.fromEntries(outfits.map(([field])=>[field,Number(data.get(field))]));
     if (session && session.room !== room.value) disconnect();
@@ -274,9 +338,20 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   };
   document.addEventListener('visibilitychange',()=>{if (session && !document.hidden) start();});
   window.addEventListener('online', () => { if (session) start(); });
-  window.addEventListener('pagehide',disconnect);
+  window.addEventListener('pagehide',event=>{
+    if (!event.persisted) disconnect();
+    else { clearTimeout(timer); ++generation; pending?.abort(); }
+  });
+  window.addEventListener('pageshow',event=>{if (event.persisted && session) start();});
   render();
-  return function changeRoom() {
+  changeRoom.ready = () => {
+    if (!resume) return;
+    history.replaceState(history.state,'',location.pathname + location.search);
+    if (validInvite) form.requestSubmit();
+    else if (profile) getViewer().dress(profile);
+  };
+  return changeRoom;
+  function changeRoom() {
     const project = exhibits[currentStreet()];
     if (project && !previousRoom) {
       previousRoom = session?.room ?? room.value;

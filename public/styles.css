@@ -487,3 +487,28 @@ html.exhibition-expanded { overflow: hidden; }
 
 .visit-actions { display:flex; align-items:center; gap:.3rem; }
 @media(max-width:500px){.stage-actions{justify-content:center;width:100%}.stage-actions button{font-size:.8rem}#party-open{padding-inline:.55rem}}
+
+#network-notice {
+  position:absolute; z-index:8; top:36%; left:50%; transform:translateX(-50%);
+  width:max-content; max-width:94%; padding:.7rem; border:1px solid #aac6db;
+  border-radius:.7rem; background:#f8fcff; color:#163b50; box-shadow:0 4px 18px #102c4533;
+}
+#network-notice p { margin:0 0 .4rem; font-size:.88rem; }
+#recovery a { background:#543791; color:white; }
+#party input:not([type=radio]) { font-size:max(16px,1rem); user-select:text; }
+#party button,#recovery>* { min-height:44px; touch-action:manipulation; }
+#party { overflow-y:auto; max-height:calc(100dvh - 1rem); }
+#party .party-actions { position:sticky; bottom:0; background:var(--card); }
+@media (any-pointer:coarse) {
+  #party .dialog-head { padding-block:.6rem; }
+  #party form { padding-inline:.85rem; }
+  #party fieldset { min-width:0; }
+  #party legend { min-width:4rem; }
+  #party input[type=radio] { margin:.1rem; }
+  #party .party-actions { padding-block:.35rem; }
+  #party:focus-within input { scroll-margin-block:3rem; }
+}
+.stage[data-rotated=true] #party[open] { width:min(42rem,94dvh); max-height:94dvw; }
+@media (orientation:landscape) and (max-height:520px) {
+  #party { width:min(42rem,94vw); }
+}
