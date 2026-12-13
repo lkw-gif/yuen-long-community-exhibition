@@ -2,7 +2,7 @@
 <html lang="zh-Hant-HK">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f3f0e6">
     <meta name="description" content="參觀 2D 班四組同學嘅元朗社區設計，再行入佢哋設計嘅 3D 街區。">
     <title>元朗社區設計｜2D 虛擬展覽</title>
@@ -51,6 +51,7 @@
               </button>
             </div>
           </div>
+          <p class="rotate-hint" role="status"><span class="zh">將手機或平板打橫，就可以用橫向全畫面參觀。</span><span class="en">Turn your device sideways for a wider full-screen view.</span></p>
           <div class="viewport" id="viewport" aria-label="互動 3D 場景 / Interactive 3D scene" tabindex="0" aria-describedby="controls-text">
             <div id="loading" class="viewport-message" role="status"><span class="busy" aria-hidden="true"></span><span><span class="zh" lang="zh-Hant-HK">正在準備展館</span> <span class="en" lang="en">Loading the gallery</span></span></div>
             <div id="no-webgl" class="viewport-message fallback" hidden>
@@ -65,7 +66,7 @@
               <button class="floating-button night-toggle" id="night-toggle" type="button" aria-pressed="false" hidden><span class="night-icon" aria-hidden="true">☾</span> <span class="zh" lang="zh-Hant-HK">夜間模式</span> <span class="en" lang="en">Night mode</span></button>
               <button class="floating-button process-open" id="gallery-view" type="button" hidden><span class="zh">製作畫廊</span><span class="en">Gallery</span></button>
               <button class="floating-button process-open" id="process-open" type="button" aria-haspopup="dialog" hidden><span class="zh" lang="zh-Hant-HK">製作流程</span> <span class="en" lang="en">Design process</span></button>
-              <button class="floating-button" id="return-hall" type="button" hidden><span class="zh" lang="zh-Hant-HK">返回展枱</span> <span class="en" lang="en">Back to gallery</span></button>
+              <button class="floating-button" id="return-hall" type="button" hidden><span class="zh" lang="zh-Hant-HK">返回展廳</span> <span class="en" lang="en">Back to exhibition</span></button>
               <button class="floating-button" id="current-photos" type="button" hidden><span class="zh" lang="zh-Hant-HK">作品相片</span> <span class="en" lang="en">Project photos</span></button>
               <button class="floating-button" id="traffic-toggle" type="button" aria-pressed="true" hidden><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></button>
             </div>
@@ -99,9 +100,12 @@
             <span id="catalogue-count"><span class="zh" lang="zh-Hant-HK">4 組</span> <span class="en" lang="en">4 groups</span></span>
           </div>
           <label class="class-picker" hidden><span class="zh">班別</span><span class="en">Class</span> <select id="class-select"></select></label>
+          <p class="catalogue-note">
+            <span class="zh"><strong>撳一組作品</strong>睇相片同平面布局，再撳<strong>「走入社區」</strong>進入該組嘅 3D 街區。</span>
+            <span class="en"><strong>Select a project</strong> to see its photos and plan. Then choose <strong>Enter neighbourhood</strong> to explore its 3D streets.</span>
+          </p>
           <ul id="exhibits" class="exhibits"></ul>
           <noscript><p><span class="zh" lang="zh-Hant-HK">請開啟 JavaScript 以使用展覽。</span> <span class="en" lang="en">Enable JavaScript to explore the exhibition.</span></p></noscript>
-          <p class="catalogue-note"><span class="zh" lang="zh-Hant-HK">揀一組睇作品相同平面布局，再由展枱走入對應嘅街區。</span> <span class="en" lang="en">Choose a project to see its photos and plan, then enter the 3D neighbourhood.</span></p>
         </aside>
       </div>
 

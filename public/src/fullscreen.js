@@ -3,12 +3,19 @@ import { local } from './language.js';
 export function mountFullscreen(stage, button, label, outside) {
   let expanded = false;
   let pending = false;
+  let orientationLocked = false;
+  const touch = matchMedia('(any-pointer: coarse)');
   const previousInert = new Map();
   const active = () => expanded || document.fullscreenElement === stage;
 
   function refresh() {
     const open = active();
     stage.dataset.fullscreen = String(open);
+    button.setAttribute('aria-pressed', String(open));
+    if (!open && orientationLocked) {
+      screen.orientation.unlock?.();
+      orientationLocked = false;
+    }
     label.textContent = open ? local('離開全畫面', 'Exit full screen') : local('全畫面', 'Full screen');
   }
 
@@ -41,6 +48,14 @@ export function mountFullscreen(stage, button, label, outside) {
           setExpanded(true);
         }
       } else setExpanded(true);
+
+      if (document.fullscreenElement === stage && touch.matches && screen.orientation?.lock) {
+        // Safari and some embedded browsers rely on the device's own rotation.
+        try {
+          await screen.orientation.lock('landscape');
+          orientationLocked = true;
+        } catch {}
+      }
     } finally {
       pending = false;
       refresh();
