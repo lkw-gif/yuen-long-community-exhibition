@@ -1,7 +1,7 @@
 import { chapters, records, studentCount } from './making.js';
 import { assembly, className, exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js';
 import { local } from './language.js';
-import { buildingExample, layoutExample, processSteps } from './process-steps.js';
+import { buildingExample, layoutExample, processSteps, sketchExample } from './process-steps.js';
 
 const font = '"Microsoft JhengHei", "PingFang TC", "Noto Sans HK", sans-serif';
 const plotColour = Object.fromEntries(landUses.map(item => [item.id, item.colour]));
@@ -11,7 +11,7 @@ const featured = exhibits.find(item => item.className === '2D' && item.group ===
 const processImages = [
   new URL(`../photos/${featured.id}-model.webp`, import.meta.url).href,
   layoutExample,
-  new URL('../images/pencil-concepts.webp', import.meta.url).href,
+  sketchExample,
   new URL('../images/yuen-long-satellite.webp', import.meta.url).href,
   buildingExample,
 ];
@@ -296,8 +296,8 @@ export function processBoard(ctx, [model, digital, sketch, , building] = []) {
     ctx.fillStyle = '#e9eeed';
     ctx.fillRect(x, y, imageW, imageH);
     if (i === 0 && sketch) {
-      ctx.drawImage(sketch, x, y, imageW, imageH);
-      label(ctx, local('鉛筆構思示意圖', 'Illustrative concept sketch'), x + 6, y + imageH - 8, 15, '#233741', 700, imageW - 12);
+      const width = imageH * sketch.width / sketch.height;
+      ctx.drawImage(sketch, x + (imageW - width) / 2, y, width, imageH);
     } else if (i === 1 && digital) {
       // The design canvas is the relevant portion of the supplied editor screenshot.
       ctx.drawImage(digital, 490, 342, 895, 468, x, y, imageW, imageH);

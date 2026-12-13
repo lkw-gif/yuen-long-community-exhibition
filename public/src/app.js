@@ -3,7 +3,7 @@ import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
 import { local } from './language.js';
 import { mountFullscreen } from './fullscreen.js';
-import { buildingExample, layoutExample, processSteps } from './process-steps.js';
+import { processFigures, processSteps } from './process-steps.js';
 
 const get = id => document.getElementById(id);
 const classTitle = local(`${className} 班作品展`, `Class ${className} Exhibition`);
@@ -107,21 +107,18 @@ for (const [i, [zhTitle, enTitle, zhBody, enBody]] of processSteps.entries()) {
   const description = document.createElement('p');
   description.textContent = local(zhBody, enBody);
   item.append(title, description);
-  if (i === 1 || i === 2) {
-    const figure = document.createElement('figure');
-    const screenshot = document.createElement('img');
-    screenshot.src = i === 2 ? buildingExample : layoutExample;
-    screenshot.loading = 'lazy';
-    screenshot.width = i === 2 ? 1912 : 1908;
-    screenshot.height = i === 2 ? 925 : 967;
-    screenshot.alt = i === 2 ? local('Tinkercad 工作平面上嘅高樓模型同尺寸標記。', 'A tower and its dimensions on the Tinkercad workplane.') :
-      local('元朗街區設計工具嘅畫面，顯示道路、地塊同建築位置。', 'Yuen Long’s site-planning tool showing roads, plots and building locations.');
-    const caption = document.createElement('figcaption');
-    caption.textContent = i === 2 ? local('用 Tinkercad 設計建築物', 'Building design in Tinkercad') :
-      local('「元朗街區」電子版規劃介面', 'The Yuen Long digital site-planning interface');
-    figure.append(screenshot, caption);
-    item.append(figure);
-  }
+  const [src, width, height, altZh, altEn, captionZh, captionEn] = processFigures[i];
+  const figure = document.createElement('figure');
+  const image = document.createElement('img');
+  image.src = src;
+  image.loading = 'lazy';
+  image.width = width;
+  image.height = height;
+  image.alt = local(altZh, altEn);
+  const caption = document.createElement('figcaption');
+  caption.textContent = local(captionZh, captionEn);
+  figure.append(image, caption);
+  item.append(figure);
   get('process-steps').append(item);
 }
 

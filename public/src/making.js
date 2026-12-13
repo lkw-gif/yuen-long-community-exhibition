@@ -22,7 +22,7 @@ const captions = [
   ['先在底圖上用鉛筆勾畫建築輪廓。','Pencil outlines mark the footprints of buildings.'],
   ['按土地用途貼上不同顏色的地塊。','Coloured plots show the intended land uses.'],
   ['多幢白色建築在同一塊打印平台上成形。','Several white buildings take shape on one print bed.'],
-  ['近看打印出來的樓層和窗格。','A closer look at the printed floors and windows.'],
+  ['2D 第 4 組的藍色雙塔，展示打印出來的窗格與樓層。','Class 2D Group 4’s blue twin towers show the printed windows and storeys.'],
   ['用道路連接不同用途的地塊。','Roads connect plots with different uses.'],
   ['在路網之間加入綠地。','Green spaces fit between the streets.'],
   ['把打印好的建築分組，準備放到底圖上。','Printed buildings are grouped before placement on the map.'],
@@ -45,7 +45,7 @@ const students = [[1,21,22,2,23,3],[4,5,24,6,25,26],[7,27,28,8,29,9],[10,11,30,3
 const models = [[13,14],[15,16],[17,18],[19,20]];
 export const studentCount = students.flat().length;
 export const records = [...students, ...models].flatMap((files, i) => files.map(file => ({
-  src: new URL('../making/' + file + '.webp', import.meta.url).href,
+  src: new URL(file === 16 ? '../photos/2d-4-model-6.webp' : '../making/' + file + '.webp', import.meta.url).href,
   caption: local(...captions[file-1]),
   chapter: i % chapters.length,
 })));
