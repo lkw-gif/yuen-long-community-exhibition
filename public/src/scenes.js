@@ -537,8 +537,18 @@ function galleryLighting(scene) {
       side ? position : 27.75, width * 1.22, 4.05, 1);
     reflection.rotation.set(-Math.PI / 2, 0, side ? -Math.PI / 2 : Math.PI);
   }
+  function board(x, y, z, width, height, side) {
+    const surface = mesh(scene, PLANE, wall, x, y, z, width, height, 1);
+    surface.rotation.y = side ? -Math.PI / 2 : 0;
+  }
+
+  function fixture(x, y, z, width, side) {
+    const surface = mesh(scene, PLANE, halo, x, y, z, width, .81, 1);
+    surface.rotation.y = side ? -Math.PI / 2 : 0;
+  }
+
   return {
-    bay,
+    bay, board, fixture,
     setNight(night) {
       wall.opacity = night ? .46 : .085;
       floor.opacity = night ? .42 : .075;
@@ -623,11 +633,14 @@ function assemblyRoom(images) {
     box(scene, brass, side * 11.34, 1.71, -14.1, 2.83, .075, .075).rotation.z = -side * .46;
   }
   const prints = [];
+  const lighting = galleryLighting(scene);
   box(scene, frame, 0, 4.35, -15.5, 13.64, 4.78, .16);
   prints.push(graphic(scene, 0, 4.35, -15.4, 13.5, 4.64, 1280, 440, ctx => studioTitle(ctx, images[3])));
+  lighting.board(0, 5.2, -15.6, 16.9, 7.4, false);
   for (const x of [-5, -2, 2, 5]) {
     box(scene, frame, x, 6.9, -15.28, .05, .45, .44);
     box(scene, glow, x, 7.1, -15.03, 1.2, .09, .13);
+    lighting.fixture(x, 7.1, -14.95, 1.95, false);
   }
   for (const [z, draw] of [[-9, geographyBoard], [0, ctx => processBoard(ctx, images)]]) {
     const width = z === 0 ? 8 : 6;
@@ -636,13 +649,14 @@ function assemblyRoom(images) {
     panel.rotation.y = -Math.PI / 2;
     prints.push(panel);
     box(scene, glow, 14.52, 5.26, z, .13, .09, width * .78);
+    lighting.board(14.88, 3.68, z, width + 2, 5.7, true);
+    lighting.fixture(14.44, 5.26, z, width * .96, true);
   }
 
   const tables = [];
   const models = [];
   // Two sets of photos share the same chapter numbers.
   const galleryPanels = [];
-  const lighting = galleryLighting(scene);
   for (let i = 0; i < 4; i++) {
     const z = 9 + i * 5.45;
     box(scene, frame, 14.8, 3, z, .13, 3.5, 5.16);
@@ -798,7 +812,8 @@ function assemblyRoom(images) {
     lighting.setNight(night);
     poolMaterial.opacity = night ? .55 : 0;
     for (const spot of tableLights) spot.intensity = night ? 94 : 0;
-    for (const panel of prints) panel.material.color.set(night ? '#c2bdaf' : '#ffffff');
+    // The illuminated prints stay readable, with a slight warm cast after dark.
+    for (const panel of prints) panel.material.color.set(night ? '#fff8eb' : '#ffffff');
   }
   return {
     scene, tables, ceiling, exterior, setNight, blockers, galleryPanels, benches,
