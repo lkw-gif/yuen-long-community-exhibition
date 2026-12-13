@@ -1,4 +1,4 @@
-import { createPeers } from './peers.js?v=30';
+import { createPeers } from './peers.js?v=32';
 import { guide } from './guide.js';
 import { drawPlan } from './hall-graphics.js';
 import { SIZE } from './exhibits.js';

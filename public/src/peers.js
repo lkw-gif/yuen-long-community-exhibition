@@ -8,11 +8,6 @@ function nameTag(name) {
   canvas.width = 512;
   canvas.height = 100;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#10394cef';
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(0, 0, 512, 100, 38);
-  else ctx.rect(0, 0, 512, 100);
-  ctx.fill();
   ctx.fillStyle = 'white';
   ctx.font = 'bold 58px sans-serif';
   ctx.textAlign = 'center';

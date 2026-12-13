@@ -469,7 +469,10 @@ html.exhibition-expanded { overflow: hidden; }
 #party form, #roster { padding: 0 1.15rem 1rem; }
 #party label { font-weight: 700; display: block; margin-bottom: .6rem; }
 #party input:not([type=radio]) { display: block; margin-top: .2rem; width: 100%; font: inherit; padding: .6rem; border: 1px solid #9fbac9; color: #153345; border-radius: .4rem; }
-#party input[readonly] { background: #e6f4f7; letter-spacing: .15em; }
+#class-rooms:not([hidden]) { display:grid; grid-template-columns:repeat(4,1fr); gap:.45rem; margin-bottom:.6rem; }
+#class-rooms button { min-height:2.65rem; font-weight:700; color:#214662; background:white; border:1px solid #adc8dd; border-radius:.45rem; }
+#class-rooms button[aria-pressed=true] { color:white; background:#553699; border-color:#553699; }
+#class-rooms button:focus-visible { outline:2px solid #164d62; outline-offset:2px; }
 #party p { font-size: .9rem; line-height: 1.55; margin-bottom: .65rem; }
 #party fieldset { display:flex; justify-content:space-between; align-items:center; border:0; padding:.22rem 0; margin:0; }
 #party legend { float:left; font-weight:700; min-width: 5.4rem; }

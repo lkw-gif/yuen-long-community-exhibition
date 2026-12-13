@@ -24,8 +24,10 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       <label>${t('暱稱（請用花名）','Nickname (use an alias)')}
         <input name="alias" maxlength="12" required autocomplete="off"></label>
       <label>${t('房間碼','Room code')}
-        <input name="room" list="class-rooms" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" autocomplete="off"></label>
-      <datalist id="class-rooms">${hallClasses.map(name=>'<option value="'+name+'01"></option>').join('')}</datalist>
+        <input name="room" autocapitalize="characters" spellcheck="false" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" autocomplete="off"></label>
+      <div id="class-rooms" role="group" aria-label="${t('班別預設房','Class rooms')}">
+        ${hallClasses.map(name=>'<button type="button" data-code="'+name+'01">'+name+'</button>').join('')}
+      </div>
       <p id="room-help"></p>
       <div id="outfits"></div>
       <div class="party-actions"><button type="submit" class="primary-button"></button>
@@ -82,6 +84,22 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   let lastSuccess = 0;
   let session, timer, generation = 0, players = [], previousRoster = '';
   const area = () => exhibits[currentStreet()]?.id ?? hall;
+  const presets = form.querySelector('#class-rooms');
+  function refreshChoice() {
+    const code = room.value.toUpperCase();
+    for (const option of presets.children) {
+      option.setAttribute('aria-pressed', String(option.dataset.code === code));
+    }
+    submit.textContent = !session ? t('加入房間','Join room')
+      : session.room !== code ? t('轉房','Switch room') : t('更新角色','Save changes');
+  }
+  room.oninput = refreshChoice;
+  for (const option of presets.children) {
+    option.onclick = () => {
+      room.value = option.dataset.code;
+      refreshChoice();
+    };
+  }
   function render() {
     const count = players.length + 1;
     const outside = currentStreet() >= 0;
@@ -89,10 +107,10 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     room.disabled = outside;
     dialog.querySelector('#room-help').textContent = outside
       ? t('同一作品嘅訪客會自動加入同一個社區，最多 18 人。','Visitors to this project share one street, up to 18 people.')
-      : t('每班一間預設房，最多 18 人。可以直接加入，或自訂 4–12 個英文字母或數字。','Join the default class room (up to 18), or choose a code of 4–12 letters or digits.');
+      : t('揀班別或直接輸入房間碼（4–12 個英文字母或數字）。每房最多 18 人。','Choose a class or type a code of 4–12 letters or digits. Up to 18 per room.');
     button.textContent = session ? t('一齊參觀 · ','Together · ')+count : t('一齊參觀','Visit together');
-    submit.textContent = session ? t('更新角色','Save changes') : t('加入房間','Join room');
-    room.readOnly = !!session;
+    presets.hidden = outside;
+    refreshChoice();
     leave.hidden = !session;
     const signature = JSON.stringify(players.map(p=>[p.id,p.name,p.area]));
     if (signature === previousRoster) return;
@@ -183,7 +201,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
         arriving = false;
       }
       viewer.showPlayers(players.filter(p=>p.area===area()));
-      status.textContent = (currentStreet() >= 0 ? t('社區','Street') : session.room) + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 12';
+      status.textContent = (currentStreet() >= 0 ? t('社區','Street') : session.room) + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 18';
       render();
     } catch (error) {
       console.warn('Visitor display failed', error);
@@ -214,6 +232,12 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     dialog.showModal();
   };
   dialog.querySelector('.close-button').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => {
+    if (session) {
+      room.value = session.room;
+      refreshChoice();
+    }
+  });
   leave.onclick = disconnect;
   form.onsubmit = event => {
     event.preventDefault();
@@ -231,6 +255,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     }
     const data = new FormData(form);
     const style = Object.fromEntries(outfits.map(([field])=>[field,Number(data.get(field))]));
+    if (session && session.room !== room.value) disconnect();
     arriving = !session;
     session = {street:exhibits[currentStreet()]?.id,key:id,room:room.value,name,...style};
     if (!getViewer()) {
@@ -254,7 +279,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   return function changeRoom() {
     const project = exhibits[currentStreet()];
     if (project && !previousRoom) {
-      previousRoom = room.value;
+      previousRoom = session?.room ?? room.value;
       savedSession = session;
     }
     disconnect();
