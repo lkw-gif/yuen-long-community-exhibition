@@ -1,9 +1,7 @@
 import { local as t } from './language.js';
 import { assembly, hallClasses, className, exhibits } from './exhibits.js';
 
-const github = location.hostname.endsWith('.github.io');
-const api = github
-  ? 'https://yuen-long-community-exhibition.lui-david-1529.chatgpt.site/api/visit' : '/api/visit';
+import { syncRoom, leaveRoom } from './room-link.js?v=36';
 const randomKey = () => crypto.randomUUID().replaceAll('-','');
 const hall = assembly ? 'assembly' : 'class-' + className;
 const outfits = [
@@ -36,7 +34,6 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       <p role="status"></p>
       <div id="recovery" hidden>
         <button type="button" class="text-button"></button>
-        <a class="text-button" hidden></a>
       </div>
     </form>
     <div id="roster"></div>`;
@@ -47,11 +44,8 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   const status = form.querySelector('[role=status]');
   const recovery = form.querySelector('#recovery');
   const retry = recovery.querySelector('button');
-  const alternate = recovery.querySelector('a');
   retry.textContent = t('立即重試','Retry now');
   retry.onclick = () => start();
-  alternate.textContent = t('用主站加入同房','Join via main site');
-  alternate.hidden = !github;
   const connection = dialog.querySelector('#connection');
   const notice = document.createElement('div');
   notice.id = 'network-notice';
@@ -78,9 +72,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   const home = assembly && hallClasses.includes(row) ? row : className;
   room.value = (validInvite ? invited : home + '01').toUpperCase();
   let previousRoom, savedSession, profile;
-  const transfer = new URLSearchParams(location.hash.slice(1));
-  const resume = !github && transfer.has('resume') && (validInvite || exhibits.some(e => e.id === transfer.get('street')));
-  if (validInvite && !resume) dialog.showModal();
+  if (validInvite) dialog.showModal();
   for (const [field,title,colors] of outfits) {
     const group = document.createElement('fieldset');
     group.innerHTML = '<legend>' + title + '</legend>';
@@ -96,27 +88,6 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     });
     form.querySelector('#outfits').append(group);
   }
-  if (resume) {
-    const nickname = transfer.get('resume') || '';
-    if (/^[\p{L}\p{N} _-]{1,12}$/u.test(nickname) && nickname.trim()) {
-      alias.value = nickname;
-      profile = {name:nickname};
-      for (const [field,,colors] of outfits) {
-        const value = Number(transfer.get(field));
-        profile[field] = colors[value] ? value : 0;
-        form.elements[field].value = profile[field];
-      }
-    }
-  }
-  alternate.onclick = event => {
-    if (!github || !session) return;
-    event.preventDefault();
-    const link = new URL(document.documentElement.lang.startsWith('en') ? '/en/' : '/',api);
-    link.search = location.search;
-    const {name,coat,pack,skin,street,room:code} = session;
-    link.hash = new URLSearchParams({...(street ? {street} : {join:code}),resume:name,coat,pack,skin});
-    location.assign(link.href);
-  };
   let arriving = false;
   let failures = 0;
   let pending;
@@ -208,10 +179,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     const deadline = setTimeout(() => controller.abort(), 11000);
     let list, responseCode;
     try {
-      const response = await fetch(api, {
-        method: 'POST', body: JSON.stringify(payload), signal: controller.signal,
-        credentials: 'omit', headers: {'Content-Type':'text/plain;charset=UTF-8'},
-      });
+      const response = await syncRoom(payload,controller.signal);
       if (token !== generation) return;
       responseCode = response.status;
       if (response.status === 400 || response.status === 409) {
@@ -280,7 +248,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     lastSuccess = 0;
     hideRecovery();
     clearTimeout(timer);
-    if (session) fetch(api, {method:'POST',body:JSON.stringify({...session,leave:true}),keepalive:true}).catch(()=>{});
+    if (session) leaveRoom(session);
     session = null;
     players = [];
     status.textContent = '';
@@ -310,12 +278,6 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       return;
     }
     room.value = room.value.toUpperCase();
-    if (github) {
-      const url = new URL(document.documentElement.lang.startsWith('en') ? '/en/' : '/', api);
-      url.search = location.search;
-      url.hash = currentStreet() >= 0 ? 'street=' + area() : 'join=' + room.value;
-      alternate.href = url.href;
-    }
     hideRecovery();
     const data = new FormData(form);
     const style = Object.fromEntries(outfits.map(([field])=>[field,Number(data.get(field))]));
@@ -344,12 +306,6 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   });
   window.addEventListener('pageshow',event=>{if (event.persisted && session) start();});
   render();
-  changeRoom.ready = () => {
-    if (!resume) return;
-    history.replaceState(history.state,'',location.pathname + location.search);
-    if (validInvite) form.requestSubmit();
-    else if (profile) getViewer().dress(profile);
-  };
   return changeRoom;
   function changeRoom() {
     const project = exhibits[currentStreet()];
@@ -364,13 +320,6 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       session = {street:project.id,key:id,room:room.value,...style};
       for (const [field] of outfits) form.elements[field].value = style[field];
       alias.value = session.name;
-      if (github) {
-        const link = new URL(location.href);
-        link.hostname = new URL(api).hostname;
-        link.pathname = document.documentElement.lang.startsWith('en') ? '/en/' : '/';
-        link.hash = 'street=' + project.id;
-        alternate.href = link.href;
-      }
     } else {
       room.value = previousRoom || room.value;
       previousRoom = null;
@@ -380,11 +329,6 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
         alias.value = session.name;
         for (const [field] of outfits) form.elements[field].value = session[field];
         getViewer()?.dress(session);
-      }
-      if (github) {
-        const link = new URL(alternate.href || api);
-        link.hash = 'join=' + room.value;
-        alternate.href = link.href;
       }
     }
     render();

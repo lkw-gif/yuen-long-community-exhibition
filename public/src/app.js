@@ -1,4 +1,4 @@
-import { mountParty } from './party.js?v=35';
+import { mountParty } from './party.js?v=36';
 import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
@@ -347,7 +347,6 @@ async function init() {
     if (assembly && new URLSearchParams(location.search).get('view') === 'gallery') viewer.visitGallery();
     viewer.setTraffic(animateStreet);
     const target = new URLSearchParams(location.hash.slice(1)).get('street');
-    changeRoom.ready();
     const destination = exhibits.findIndex(item => item.id === target);
     if (destination >= 0) {
       update();
