@@ -1,3 +1,4 @@
+import { mountParty } from './party.js';
 import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
@@ -109,6 +110,18 @@ let animateStreet = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let returnTarget;
 let imageView = 'model';
 let angle = 1;
+
+mountParty(stage, () => available ? viewer : null, () => street, (index, player) => {
+  if (street !== index) {
+    street = index;
+    near = -1;
+    selection = index;
+    viewer.load(exhibits[index]);
+  }
+  setView('follow');
+  viewer.meet(player);
+  viewport.focus({preventScroll:true});
+});
 
 const groupText = exhibit => local(groupLabel(exhibit), groupLabelEn(exhibit));
 const titleText = exhibit => local(exhibit.title, exhibit.titleEn);

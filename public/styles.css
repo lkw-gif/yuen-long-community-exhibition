@@ -450,3 +450,19 @@ html.exhibition-expanded { overflow: hidden; }
   .stage[data-fullscreen=true] .stage-actions button,
   .stage[data-fullscreen=true] .scene-links button { font-size: .84rem; padding: .35rem .56rem; min-height: 2.5rem; }
 }
+
+#party-open { background: #08685e; color: white; }
+#party { width: min(27rem, 94vw); }
+#party form, #roster { padding: 0 1.15rem 1rem; }
+#party label { font-weight: 700; display: block; margin-bottom: .6rem; }
+#party input:not([type=radio]) { display: block; margin-top: .2rem; width: 100%; font: inherit; padding: .6rem; border: 1px solid #9fbac9; color: #153345; border-radius: .4rem; }
+#party input[readonly] { background: #e6f4f7; letter-spacing: .15em; }
+#party p { font-size: .9rem; line-height: 1.55; margin-bottom: .65rem; }
+#party fieldset { display:flex; justify-content:space-between; align-items:center; border:0; padding:.22rem 0; margin:0; }
+#party legend { float:left; font-weight:700; min-width: 5.4rem; }
+#party input[type=radio] { cursor:pointer; appearance:none; width:2.1rem; height:2.1rem; border-radius:50%; border:3px solid white; margin:.15rem; }
+#party input:checked { outline: 2px solid #183448; }
+#party input:focus-visible { outline: 3px dashed #164d62; }
+.party-actions,#roster div { display:flex; align-items:center; justify-content:space-between; gap:.4rem; padding:.6rem 0; }
+#roster div { border-top:1px solid var(--line); }
+#roster button { white-space:nowrap; }

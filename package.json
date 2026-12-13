@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test scripts/exhibition.test.mjs",
-    "preview": "python -m http.server 4187 --bind 127.0.0.1 --directory dist"
+    "preview": "python -m http.server 4187 --bind 127.0.0.1 --directory dist/client"
   },
   "dependencies": { "three": "0.185.1" }
 }

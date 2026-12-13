@@ -1,3 +1,4 @@
+import { createPeers } from './peers.js';
 import { guide } from './guide.js';
 import { drawPlan } from './hall-graphics.js';
 import { SIZE } from './exhibits.js';
@@ -43,6 +44,8 @@ export function createViewer(viewport, events, processImages) {
   let overview = false;
   let follow = false;
   let avatar;
+  let appearance = {};
+  const peers = createPeers();
   let playerCar;
   let paths;
   let traffic;
@@ -356,10 +359,11 @@ export function createViewer(viewport, events, processImages) {
     }
     if (traffic && animateStreet) traffic.step(elapsed, driving ? pose : undefined);
     positionCamera(now);
+    peers.draw(now, elapsed, inStreet, camera);
     renderer.render(state.scene, camera);
     events.heading(overview ? azimuth : pose.yaw);
     updateNearby();
-    const active = touring || receivingInput || (traffic && animateStreet && !document.hidden);
+    const active = (peers.active && !document.hidden) || touring || receivingInput || (traffic && animateStreet && !document.hidden);
     last = active ? now : 0;
     if (touring && tour?.resting) tourWake = setTimeout(schedule, 200);
     else if (active || seatTransition) schedule();
@@ -383,10 +387,11 @@ export function createViewer(viewport, events, processImages) {
     neighbour = -1;
     events.neighbour(-1);
     const scene = exhibit ? makeStreet(exhibit) : makeHall(processImages);
+    peers.clear();
     if (state) disposeScene(state.scene);
     state = scene;
     state.setNight?.(hallNight);
-    avatar = makeVisitor();
+    avatar = makeVisitor(appearance);
     state.scene.add(avatar.group, avatar.shadow);
     inStreet = !!exhibit;
     map.hidden = !inStreet;
@@ -565,6 +570,7 @@ export function createViewer(viewport, events, processImages) {
     cancelAnimationFrame(request);
     bindings.abort();
     resizeObserver.disconnect();
+    peers.clear();
     if (state) disposeScene(state.scene);
     renderer.dispose();
     renderer.domElement.remove();
@@ -573,6 +579,50 @@ export function createViewer(viewport, events, processImages) {
   return {
     talk(active) {
       traffic?.talk(active ? neighbour : -1, pose);
+      schedule();
+    },
+    makeSpace(others) {
+      if (driving || standingPose) return;
+      for (const offset of [0, 1.4, -1.4, 2.8, -2.8, 4.2, -4.2]) {
+        const x = pose.x + offset * Math.cos(pose.yaw);
+        const z = pose.z + offset * Math.sin(pose.yaw);
+        if (!passable(state.bounds,state.blockers,x,z,.35)) continue;
+        if (others.some(p=>Math.hypot(p.x-x,p.z-z)<.95)) continue;
+        pose.x=x;
+        pose.z=z;
+        break;
+      }
+    },
+    meet(player) {
+      reset();
+      follow = true;
+      for (let i = 0; i < 12; i++) {
+        const angle = player.yaw + Math.PI * i / 6;
+        const x = player.x - 2.4 * Math.sin(angle);
+        const z = player.z + 2.4 * Math.cos(angle);
+        if (passable(state.bounds, state.blockers, x, z, .35)) {
+          pose = {x,z,yaw:angle,pitch:-.12};
+          break;
+        }
+      }
+      schedule();
+    },
+    snapshot() {
+      const yaw = moving && !driving ? direction : pose.yaw;
+      return {x:pose.x,z:pose.z,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),
+        mode:driving ? 'drive' : standingPose ? 'sit' : 'walk'};
+    },
+    showPlayers(list) {
+      peers.sync(state.scene,list);
+      schedule();
+    },
+    dress(style) {
+      appearance = style;
+      state.scene.remove(avatar.group,avatar.shadow);
+      disposeScene(avatar.group);
+      disposeScene(avatar.shadow);
+      avatar = makeVisitor(style);
+      state.scene.add(avatar.group,avatar.shadow);
       schedule();
     },
     get front() { return front; },

@@ -52,12 +52,18 @@ function joint(parent,x,y,z=0) {
   return pivot;
 }
 
-export function makeVisitor() {
+export function makeVisitor(style = {}, lightweight = false) {
   const group = new THREE.Group();
   group.name = 'Visitor';
-  const {box,oval,finish} = buildParts();
-  const skin='#edaf76', teal='#167974', rib='#115855', pants='#26334a', cuff='#354761';
-  const leather='#ae5f30', trim='#743d27', flap='#ce8041', gold='#ffb437', cream='#fff7df';
+  const {box,oval,finish} = buildParts(lightweight);
+  const skin = ['#edaf76','#f5cfa6','#b37953','#804e39'][style.skin ?? 0];
+  const teal = ['#167974','#3366bb','#c3444a','#8951ae'][style.coat ?? 0];
+  const rib = new THREE.Color(teal).multiplyScalar(.52);
+  const pants='#26334a', cuff='#354761';
+  const leather = ['#ae5f30','#274367','#437c54','#ad496d'][style.pack ?? 0];
+  const trim = new THREE.Color(leather).multiplyScalar(.52);
+  const flap = new THREE.Color(leather).lerp(new THREE.Color('#ffedd0'),.18);
+  const gold='#ffb437', cream='#fff7df';
   const hips = joint(group,0,.86);
   const torso = joint(hips,0,.015);
   const head = joint(torso,0,.704,-.012);
