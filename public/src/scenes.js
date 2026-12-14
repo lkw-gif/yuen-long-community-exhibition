@@ -1,7 +1,7 @@
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { assembly, hallClasses, SIZE, exhibits, world } from './exhibits.js';
-import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js';
+import { assembly, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=41';
+import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=41';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);

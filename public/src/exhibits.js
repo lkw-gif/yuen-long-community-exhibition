@@ -3,7 +3,7 @@ export { classes };
 const params = new URLSearchParams(globalThis.location?.search);
 const requested = params.get('class')?.toUpperCase();
 export const className = classes.includes(requested) ? requested : classes[0];
-export const assembly = params.get('room') === 'assembly';
+export const assembly = params.get('room') === 'assembly' || !params.has('class');
 export const hallClasses = ['2A', '2B', '2C', '2D'];
 const selected = assembly ? hallClasses.filter(name => classes.includes(name)) : [className];
 const collections = await Promise.all(selected.map(async name => {

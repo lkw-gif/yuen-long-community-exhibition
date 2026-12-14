@@ -1,4 +1,4 @@
-import { exhibits, groupLabel, groupLabelEn } from './exhibits.js';
+import { exhibits, groupLabel, groupLabelEn } from './exhibits.js?v=41';
 import { local } from './language.js';
 import { chapters } from './making.js';
 

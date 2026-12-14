@@ -1,14 +1,14 @@
-import { createPeers } from './peers.js?v=38';
-import { guide } from './guide.js';
-import { drawPlan } from './hall-graphics.js';
-import { SIZE } from './exhibits.js';
+import { createPeers } from './peers.js?v=41';
+import { guide } from './guide.js?v=41';
+import { drawPlan } from './hall-graphics.js?v=41';
+import { SIZE } from './exhibits.js?v=41';
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { disposeScene, makeHall, makeStreet } from './scenes.js?v=39';
+import { disposeScene, makeHall, makeStreet } from './scenes.js?v=41';
 import { nearbyBench, move, passable, WALK_SPEED } from './navigation.js';
 import { makeVisitor, durations } from './visitor.js?v=38';
-import { nearestRoad, roadPaths } from './road-network.js';
-import { createTraffic, makeCar } from './traffic.js';
+import { nearestRoad, roadPaths } from './road-network.js?v=41';
+import { createTraffic, makeCar } from './traffic.js?v=41';
 
 const EYE_HEIGHT = 1.65;
 const directionFromKey = new Map([
