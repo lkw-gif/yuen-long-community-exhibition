@@ -1,4 +1,4 @@
-import { createPeers } from './peers.js?v=32';
+import { createPeers } from './peers.js?v=37';
 import { guide } from './guide.js';
 import { drawPlan } from './hall-graphics.js';
 import { SIZE } from './exhibits.js';
@@ -19,7 +19,9 @@ const directionFromKey = new Map([
 
 export function createViewer(viewport, events, processImages) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const mobile = matchMedia('(any-pointer: coarse)').matches;
+  const normalRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  renderer.setPixelRatio(normalRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -340,6 +342,10 @@ export function createViewer(viewport, events, processImages) {
     clearTimeout(idleTimer);
     const touring = tour && !tour.paused && !document.hidden && !document.querySelector('dialog[open]');
     const receivingInput = held.size > 0 || stick.forward !== 0 || stick.strafe !== 0;
+    if (mobile && peers.crowded && last && now-last < 30) {
+      schedule();
+      return;
+    }
     if (!dragging && !receivingInput && traffic && animateStreet && last && now - last < 27) {
       schedule();
       return;
@@ -386,6 +392,7 @@ export function createViewer(viewport, events, processImages) {
     events.neighbour(-1);
     const scene = exhibit ? makeStreet(exhibit) : makeHall(processImages);
     peers.clear();
+    if (mobile && renderer.getPixelRatio() !== normalRatio) renderer.setPixelRatio(normalRatio);
     if (state) disposeScene(state.scene);
     state = scene;
     state.setNight?.(hallNight);
@@ -567,6 +574,7 @@ export function createViewer(viewport, events, processImages) {
     bindings.abort();
     resizeObserver.disconnect();
     peers.clear();
+    if (mobile && renderer.getPixelRatio() !== normalRatio) renderer.setPixelRatio(normalRatio);
     if (state) disposeScene(state.scene);
     renderer.dispose();
     renderer.domElement.remove();
@@ -611,6 +619,10 @@ export function createViewer(viewport, events, processImages) {
         mode:driving ? 'drive' : standingPose ? 'sit' : 'walk'};
     },
     showPlayers(list) {
+      if (mobile) {
+        const ratio = list.length >= 8 ? 1 : list.length < 5 ? normalRatio : renderer.getPixelRatio();
+        if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+      }
       peers.sync(state.scene,list);
       schedule();
     },

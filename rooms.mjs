@@ -25,7 +25,7 @@ export class GalleryRoom extends DurableObject {
     try { data=JSON.parse(raw); } catch { return [400,{}]; }
     const {key,room,street,area,name,x,z,yaw,mode,coat,skin,pack,leave}=data||{};
     if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key) ||
-        path !== '/visit/'+(street?'street-'+street:room)) return [400,{}];
+        path !== '/visit/'+(street?'street-'+street+(data.slot>1?'-s'+data.slot:''):room)) return [400,{}];
     const now=Date.now();
     for (const [k,v] of this.people) if (now-v.seen>12000) this.people.delete(k);
     if (leave) { this.people.delete(key); return [200,{}]; }
@@ -35,9 +35,29 @@ export class GalleryRoom extends DurableObject {
         ![x,z,yaw].every(n=>Number.isFinite(n)&&Math.abs(n)<500) ||
         !['walk','sit','drive'].includes(mode)) return [400,{}];
     const existing=this.people.get(key);
-    if (!existing && this.people.size>=18) return [409,{}];
+    if (!existing && this.people.size>=18) {
+      // Spread a burst of arrivals across the overflow rooms in batches of 18.
+      if (street && !data.slot && data.compact === 1) {
+        if (!this.burst || now-this.burst.start>15000) this.burst = {start:now,count:0};
+        return [409,{next:2+Math.floor(this.burst.count++/18)%7}];
+      }
+      return [409,{}];
+    }
     const id=existing?.player.id || crypto.randomUUID();
-    this.people.set(key,{seen:now,socket,player:{id,name,area,x,z,yaw,mode,coat,skin,pack}});
+    const player = {id,name,area,x,z,yaw,mode,coat,skin,pack};
+    const entry = {seen:now,socket,player};
+    this.people.set(key,entry);
+    if (data.compact === 1) {
+      const rows = [];
+      for (const other of this.people.values()) {
+        const p = other.player;
+        if (p.id !== id) rows.push([p.id,p.name,p.area,p.x,p.z,p.yaw,p.mode,p.coat,p.skin,p.pack]);
+      }
+      const state = JSON.stringify(rows);
+      entry.state = state;
+      entry.version = existing?.state === state ? existing.version : crypto.randomUUID();
+      return [200, {version:entry.version,rows:data.version===entry.version ? null : rows}];
+    }
     return [200,Array.from(this.people.values(),v=>v.player).filter(p=>p.id!==id)];
   }
   async fetch(req) {

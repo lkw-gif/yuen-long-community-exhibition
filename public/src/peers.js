@@ -21,6 +21,10 @@ function nameTag(name) {
 
 export function createPeers() {
   const players = new Map();
+  const matrix = new THREE.Matrix4();
+  const frustum = new THREE.Frustum();
+  const bounds = new THREE.Sphere();
+  let animating = false;
   function remove(player) {
     player.tag.material.map.dispose();
     player.tag.material.dispose();
@@ -56,6 +60,10 @@ export function createPeers() {
     }
   }
   function draw(now,dt,street,camera) {
+    animating = false;
+    if (!players.size) return;
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     for (const player of players.values()) {
       const {target,root,avatar,tag,car} = player;
       const distance = Math.hypot(target.x-player.x,target.z-player.z);
@@ -69,6 +77,11 @@ export function createPeers() {
       const seated = target.mode === 'sit';
       const floor = street ? .30 : .014;
       root.visible = Math.hypot(camera.position.x-x,camera.position.z-z) > .6 || camera.position.y > 4;
+      bounds.center.set(x,1.3,z);
+      bounds.radius = driving ? 3 : 1.7;
+      root.visible = root.visible && frustum.intersectsSphere(bounds);
+      if (distance > .015 || Math.abs(Math.sin(delta/2)) > .01) animating = true;
+      if (!root.visible) continue;
       avatar.group.visible = avatar.shadow.visible = !driving;
       if (car) {
         car.visible = driving;
@@ -83,5 +96,5 @@ export function createPeers() {
     }
   }
   return {sync,draw,clear() { for (const player of players.values()) remove(player); },
-    get active() { return players.size > 0; }};
+    get active() { return animating; }, get crowded() { return players.size >= 8; }};
 }

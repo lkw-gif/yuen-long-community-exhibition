@@ -1,7 +1,7 @@
 import { local as t } from './language.js';
 import { assembly, hallClasses, className, exhibits } from './exhibits.js';
 
-import { syncRoom, leaveRoom } from './room-link.js?v=36';
+import { syncRoom, leaveRoom, usingHttp } from './room-link.js?v=37';
 const randomKey = () => crypto.randomUUID().replaceAll('-','');
 const hall = assembly ? 'assembly' : 'class-' + className;
 const outfits = [
@@ -128,12 +128,13 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   function render() {
     const count = players.length + 1;
     const outside = currentStreet() >= 0;
+    button.title = t('一齊參觀','Visit together');
     room.closest('label').hidden = outside;
     room.disabled = outside;
     dialog.querySelector('#room-help').textContent = outside
-      ? t('同一作品嘅訪客會自動加入同一個社區，最多 18 人。','Visitors to this project share one street, up to 18 people.')
-      : t('揀班別或直接輸入房間碼（4–12 個英文字母或數字）。每房最多 18 人。','Choose a class or type a code of 4–12 letters or digits. Up to 18 per room.');
-    button.textContent = session ? t('一齊參觀 · ','Together · ')+count : t('一齊參觀','Visit together');
+      ? t('每個社區房間最多 18 人，滿座會自動分房。','Each street room holds 18. Full rooms split automatically.')
+      : t('揀班別或直接輸入房間碼（4–12 個英文字母或數字）。每房最多 18 人，預設班房滿座會自動分房。','Choose a class or type a code of 4–12 letters or digits. Class rooms split automatically at 18.');
+    button.textContent = session ? (session.street ? t('社區 ','Street ')+(session.slot||1) : session.room) + ' · '+count : t('一齊參觀','Visit together');
     presets.hidden = outside;
     refreshChoice();
     leave.hidden = !session;
@@ -165,6 +166,21 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       roster.append(row);
     }
   }
+  let lastPose;
+  const tried = new Set();
+  function changed(a,b) {
+    return !b || a.mode !== b.mode || Math.hypot(a.x-b.x,a.z-b.z) > .025 || Math.abs(a.yaw-b.yaw) > .025;
+  }
+  function nextPoll(token, delay) {
+    const until = performance.now()+delay;
+    function check() {
+      if (token !== generation || document.hidden) return;
+      const pose = getViewer()?.snapshot();
+      if (performance.now() >= until || (!usingHttp && pose && changed(pose,lastPose))) poll(token);
+      else timer = setTimeout(check,Math.min(120,until-performance.now()));
+    }
+    timer = setTimeout(check,Math.min(560,delay));
+  }
   async function poll(token) {
     if (!session || token !== generation || document.hidden) return;
     const viewer = getViewer();
@@ -174,6 +190,8 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     }
     const place = area();
     const payload = {...session,area:place,...viewer.snapshot()};
+    const walking = changed(payload,lastPose);
+    for (const field of ['x','z','yaw']) payload[field] = Math.round(payload[field]*100)/100;
     pending = new AbortController();
     const controller = pending;
     const deadline = setTimeout(() => controller.abort(), 11000);
@@ -182,10 +200,24 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       const response = await syncRoom(payload,controller.signal);
       if (token !== generation) return;
       responseCode = response.status;
+      if (response.status === 409 && (session.street || /^2[A-D]0[1-7]$/.test(session.room))) {
+        const slot = session.street ? (session.slot || 1) : Number(session.room.slice(-1));
+        tried.add(slot);
+        if (tried.size < 8) {
+          if (session.street) {
+            const {next} = await response.json();
+            if (token !== generation) return;
+            session.slot = next || slot % 8 + 1;
+            while (tried.has(session.slot)) session.slot = session.slot % 8 + 1;
+          } else room.value = session.room = session.room.slice(0,-1)+(slot+1);
+          timer = setTimeout(()=>poll(token),Math.random()*160);
+          return;
+        }
+      }
       if (response.status === 400 || response.status === 409) {
         disconnect();
         status.textContent = response.status === 409
-          ? currentStreet() >= 0 ? t('社區已滿 18 人，可單人參觀或稍後再加入。','Street full (18). Explore solo or try again later.') : t('房間已滿，請另選房間碼。','Room full. Choose another code.')
+          ? currentStreet() >= 0 ? t('社區所有房間已滿，可單人參觀或稍後再加入。','All street rooms full. Explore solo or try again later.') : t('房間已滿，請另選房間碼。','Room full. Choose another code.')
           : t('請檢查暱稱及房間碼。','Check your nickname and room code.');
         if (!dialog.open) dialog.showModal();
         return;
@@ -199,6 +231,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       const delay = Math.min(8000, 800 * 2 ** Math.min(failures - 1, 4));
       timer = setTimeout(() => poll(token), delay);
       if (Date.now() - lastSuccess < 6000 && failures < 3) return;
+      delete button.dataset.connected;
       players = [];
       render();
       if (failures >= 2 || dialog.open) showRecovery();
@@ -216,9 +249,13 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     }
     if (token !== generation) return;
     failures = 0;
+    tried.clear();
     lastSuccess = Date.now();
+    lastPose = payload;
     hideRecovery();
-    timer = setTimeout(() => poll(token), list.length >= 10 ? 550 : list.length ? 340 : 1000);
+    nextPoll(token, usingHttp ? 5000 : !list.length ? 2300 : walking ? 560 : 1250);
+    if (players === list && !arriving && button.dataset.connected) return;
+    button.dataset.connected = "true";
     try {
       if (token !== generation) return;
       players = list;
@@ -228,7 +265,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
         arriving = false;
       }
       viewer.showPlayers(players.filter(p=>p.area===area()));
-      status.textContent = (currentStreet() >= 0 ? t('社區','Street') : session.room) + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 18';
+      status.textContent = (currentStreet() >= 0 ? t('社區 ','Street ') + (session.slot || 1) : session.room) + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 18';
       render();
     } catch (error) {
       console.warn('Visitor display failed', error);
@@ -236,6 +273,8 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     }
   }
   function start() {
+    tried.clear();
+    delete button.dataset.connected;
     pending?.abort();
     failures = 0;
     clearTimeout(timer);
@@ -245,6 +284,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     ++generation;
     failures = 0;
     pending?.abort();
+    lastPose = null;
     lastSuccess = 0;
     hideRecovery();
     clearTimeout(timer);
@@ -283,7 +323,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     const style = Object.fromEntries(outfits.map(([field])=>[field,Number(data.get(field))]));
     if (session && session.room !== room.value) disconnect();
     arriving = !session;
-    session = {street:exhibits[currentStreet()]?.id,key:id,room:room.value,name,...style};
+    session = {slot:session?.slot,street:exhibits[currentStreet()]?.id,key:id,room:room.value,name,...style};
     if (!getViewer()) {
       session = null;
       status.textContent = t('請等展館載入後再加入。','Wait for the gallery to load before joining.');

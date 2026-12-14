@@ -1,6 +1,9 @@
 const base = 'https://keilong-exhibition-rooms.yuen-long-community-exhibition.workers.dev/visit/';
-const endpoint = ({street, room}) => base + (street ? 'street-' + street : room);
+const endpoint = ({street, room, slot}) => base + (street ? 'street-' + street + (slot > 1 ? '-s'+slot : '') : room);
 let socket;
+let version;
+let previous = [];
+export let usingHttp = false;
 let retryAfter = 0;
 
 function exchange(url, body, signal) {
@@ -27,7 +30,7 @@ function exchange(url, body, signal) {
       try {
         const [status,list] = JSON.parse(event.data);
         cleanup();
-        resolve(Response.json(list,{status}));
+        resolve({ok:status===200,status,json:()=>list});
       } catch { fail(); }
     };
     ws.onopen = () => { try { ws.send(body); } catch { fail(); } };
@@ -37,20 +40,35 @@ function exchange(url, body, signal) {
 
 export async function syncRoom(payload,signal) {
   const url = endpoint(payload);
-  const body = JSON.stringify(payload);
+  const body = JSON.stringify({...payload, compact:1, version});
+  const response = await send(url,body,signal);
+  if (!response.ok || signal.aborted) return response;
+  const data = await response.json();
+  if (signal.aborted) throw new Error('Cancelled');
+  if (Array.isArray(data)) return {ok:true,status:200,json:()=>data};
+  if (data.rows) previous = data.rows.map(([id,name,area,x,z,yaw,mode,coat,skin,pack]) =>
+    ({id,name,area,x,z,yaw,mode,coat,skin,pack}));
+  version = data.version;
+  return {ok:true,status:200,json:()=>previous};
+}
+
+async function send(url,body,signal) {
   if (Date.now() >= retryAfter) {
-    try { return await exchange(url.replace('https:','wss:'),body,signal); }
+    try { usingHttp = false; return await exchange(url.replace('https:','wss:'),body,signal); }
     catch (err) {
       if (signal.aborted) throw err;
-      retryAfter = Date.now()+60000;
+      retryAfter = Date.now()+300000;
     }
   }
+  usingHttp = true;
   return fetch(url,{method:'POST',credentials:'omit',body,signal});
 }
 
 export function leaveRoom(session) {
   socket?.close();
   socket = null;
+  previous = [];
+  version = undefined;
   fetch(endpoint(session),{method:'POST',credentials:'omit',keepalive:true,
     body:JSON.stringify({...session,leave:true})}).catch(()=>{});
 }
