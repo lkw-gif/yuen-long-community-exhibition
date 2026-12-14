@@ -33,7 +33,7 @@ export class GalleryRoom extends DurableObject {
         typeof area !== 'string' || !/^[a-zA-Z0-9-]{1,36}$/.test(area) || (street && street!==area) ||
         ![coat,skin,pack].every(n=>Number.isInteger(n)&&n>=0&&n<4) ||
         ![x,z,yaw].every(n=>Number.isFinite(n)&&Math.abs(n)<500) ||
-        !['walk','sit','drive'].includes(mode)) return [400,{}];
+        !['walk','sit','drive','wave','dance'].includes(mode)) return [400,{}];
     const existing=this.people.get(key);
     if (!existing && this.people.size>=18) {
       // Spread a burst of arrivals across the overflow rooms in batches of 18.

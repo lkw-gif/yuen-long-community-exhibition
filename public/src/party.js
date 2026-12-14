@@ -1,7 +1,7 @@
 import { local as t } from './language.js';
 import { assembly, hallClasses, className, exhibits } from './exhibits.js';
 
-import { syncRoom, leaveRoom, usingHttp } from './room-link.js?v=37';
+import { syncRoom, leaveRoom, usingHttp } from './room-link.js?v=38';
 const randomKey = () => crypto.randomUUID().replaceAll('-','');
 const hall = assembly ? 'assembly' : 'class-' + className;
 const outfits = [
@@ -172,11 +172,12 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     return !b || a.mode !== b.mode || Math.hypot(a.x-b.x,a.z-b.z) > .025 || Math.abs(a.yaw-b.yaw) > .025;
   }
   function nextPoll(token, delay) {
-    const until = performance.now()+delay;
+    const sent = performance.now();
+    const until = sent+delay;
     function check() {
       if (token !== generation || document.hidden) return;
       const pose = getViewer()?.snapshot();
-      if (performance.now() >= until || (!usingHttp && pose && changed(pose,lastPose))) poll(token);
+      if (performance.now() >= until || (pose && ((!usingHttp && changed(pose,lastPose)) || (pose.mode !== lastPose?.mode && performance.now()-sent > 1100)))) poll(token);
       else timer = setTimeout(check,Math.min(120,until-performance.now()));
     }
     timer = setTimeout(check,Math.min(560,delay));

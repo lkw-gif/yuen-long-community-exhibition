@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { makeVisitor } from './visitor.js';
+import { makeVisitor, durations } from './visitor.js?v=38';
 import { makeCar } from './traffic.js';
 import { disposeScene } from './scenes.js';
 
@@ -52,6 +52,10 @@ export function createPeers() {
         player = {root,avatar,tag,style,x:target.x,z:target.z,yaw:target.yaw,phase:0};
         players.set(target.id,player);
       }
+      if (player.target?.mode !== target.mode) {
+        player.action = durations[target.mode] ? target.mode : '';
+        player.started = performance.now();
+      }
       player.target = target;
       if (target.mode === 'drive' && !player.car) {
         player.car = makeCar('#39759d');
@@ -66,6 +70,9 @@ export function createPeers() {
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     for (const player of players.values()) {
       const {target,root,avatar,tag,car} = player;
+      const age = Math.max(0,now-player.started)/1000;
+      if (player.action && age>=durations[player.action]) player.action = '';
+      if (player.action) animating = true;
       const distance = Math.hypot(target.x-player.x,target.z-player.z);
       const amount = distance > 8 ? 1 : 1-Math.exp(-dt*6);
       player.x += (target.x-player.x)*amount;
@@ -90,7 +97,7 @@ export function createPeers() {
       }
       if (!driving) {
         player.phase += distance*amount*4.35;
-        avatar.pose({x,z,yaw,floor,dt,phase:player.phase,walking:distance>.035,seated,time:now/1000});
+        avatar.pose({x,z,yaw,floor,dt,phase:player.phase,walking:distance>.035,seated,action:player.action,age,time:now/1000});
       }
       tag.position.set(x,floor+(seated?1.97:2.3),z);
     }

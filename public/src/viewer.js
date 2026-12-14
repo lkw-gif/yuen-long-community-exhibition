@@ -1,4 +1,4 @@
-import { createPeers } from './peers.js?v=37';
+import { createPeers } from './peers.js?v=38';
 import { guide } from './guide.js';
 import { drawPlan } from './hall-graphics.js';
 import { SIZE } from './exhibits.js';
@@ -6,7 +6,7 @@ import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { disposeScene, makeHall, makeStreet } from './scenes.js';
 import { nearbyBench, move, passable, WALK_SPEED } from './navigation.js';
-import { makeVisitor } from './visitor.js';
+import { makeVisitor, durations } from './visitor.js?v=38';
 import { nearestRoad, roadPaths } from './road-network.js';
 import { createTraffic, makeCar } from './traffic.js';
 
@@ -131,6 +131,13 @@ export function createViewer(viewport, events, processImages) {
     if (!request && !suspended) request = requestAnimationFrame(frame);
   }
 
+  let action = '', actionStart = 0;
+  function gesture(next) {
+    action = next === action ? '' : next;
+    actionStart = performance.now();
+    events.gesture?.(action);
+    schedule();
+  }
   function positionCamera(now = performance.now()) {
     const dt = Math.min(.1, Math.max(.001, (now - previousDraw)/1000));
     previousDraw = now;
@@ -146,6 +153,8 @@ export function createViewer(viewport, events, processImages) {
       pitch = THREE.MathUtils.lerp(origin.pitch,pitch,s);
       if (t >= 1) seatTransition = undefined;
     }
+    const age = Math.max(0,now-actionStart)/1000;
+    if (action && (moving || !follow || standingPose || tour || age >= durations[action])) gesture('');
     if (state.ceiling) state.ceiling.visible = !overview;
     if (state.exterior) state.exterior.visible = !overview;
     avatar.group.visible = follow;
@@ -160,7 +169,7 @@ export function createViewer(viewport, events, processImages) {
       const desiredLift = atTable ? 1 : 0;
       tableLift = reducedMotion ? desiredLift : THREE.MathUtils.damp(tableLift, desiredLift, 6, dt);
       avatar.pose({x:px, z:pz, yaw:standingPose ? Math.PI : moving ? direction : yaw,
-        floor:inStreet ? .30 : .014, dt, phase:gait, walking:moving, atTable,
+        floor:inStreet ? .30 : .014, dt, phase:gait, walking:moving, atTable, action, age,
         seated:!!standingPose, look:standingPose ? yaw-Math.PI : 0, time:now/1000});
     }
     if (standingPose && !overview) {
@@ -367,7 +376,7 @@ export function createViewer(viewport, events, processImages) {
     renderer.render(state.scene, camera);
     events.heading(overview ? azimuth : pose.yaw);
     updateNearby();
-    const active = (peers.active && !document.hidden) || touring || receivingInput || (traffic && animateStreet && !document.hidden);
+    const active = !!action || (peers.active && !document.hidden) || touring || receivingInput || (traffic && animateStreet && !document.hidden);
     last = active ? now : 0;
     if (touring && tour?.resting) tourWake = setTimeout(schedule, 200);
     else if (active || seatTransition) schedule();
@@ -388,6 +397,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function load(exhibit) {
+    if (action) gesture('');
     neighbour = -1;
     events.neighbour(-1);
     const scene = exhibit ? makeStreet(exhibit) : makeHall(processImages);
@@ -413,6 +423,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function reset() {
+    if (action) gesture('');
     stopTour();
     resetInput();
     standingPose = undefined;
@@ -616,7 +627,7 @@ export function createViewer(viewport, events, processImages) {
     snapshot() {
       const yaw = moving && !driving ? direction : pose.yaw;
       return {x:pose.x,z:pose.z,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),
-        mode:driving ? 'drive' : standingPose ? 'sit' : 'walk'};
+        mode:driving ? 'drive' : standingPose ? 'sit' : action || 'walk'};
     },
     showPlayers(list) {
       if (mobile) {
@@ -635,7 +646,7 @@ export function createViewer(viewport, events, processImages) {
       state.scene.add(avatar.group,avatar.shadow);
       schedule();
     },
-    startTour, stopTour,
+    gesture, startTour, stopTour,
     pauseTour() { tour?.pause(); schedule(); },
     nextStop() { if (tour && !tour.next()) stopTour(); schedule(); },
     resumeFrame: schedule,

@@ -52,6 +52,8 @@ function joint(parent,x,y,z=0) {
   return pivot;
 }
 
+export const durations = {wave:3, dance:8};
+
 export function makeVisitor(style = {}, lightweight = false) {
   const group = new THREE.Group();
   group.name = 'Visitor';
@@ -147,7 +149,7 @@ export function makeVisitor(style = {}, lightweight = false) {
   shadow.scale.set(.43,.315,1);
   let facing, stride=0, tilt=0, sit=0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function pose({x,z,yaw,floor,dt,phase,walking,atTable,seated,look=0,time}) {
+  function pose({x,z,yaw,floor,dt,phase,walking,atTable,seated,look=0,time,action,age=0}) {
     const snap = reduced || facing === undefined;
     const turn = angle(yaw - (facing ?? yaw));
     facing = snap ? yaw : facing + turn*(1-Math.exp(-dt*10));
@@ -168,18 +170,38 @@ export function makeVisitor(style = {}, lightweight = false) {
     eyes.scale.y = reduced ? 1 : clamp(Math.abs(time%3.83-1.93)*13,.05,1);
     bag.rotation.x = .032*wave;
     bag.position.y = .245 + stride*.012*Math.sin(2*phase);
+    const mix = action ? clamp(Math.min(age, durations[action]-age)*5,0,1) : 0;
+    const rhythm = reduced ? .8 : age*Math.PI*2;
+    const dance = action === 'dance' ? mix : 0;
+    const hello = action === 'wave' ? mix : 0;
+    const sway = dance*Math.sin(rhythm);
+    hips.position.y -= dance*(.04+.035*Math.cos(2*rhythm));
+    torso.rotation.z += .19*sway - hello*.08;
+    torso.rotation.y += .31*sway;
+    head.rotation.z -= .11*sway;
+    head.rotation.x += dance*.12*Math.cos(rhythm*2);
     limbs.forEach(({arm,elbow,hip,knee,foot},i) => {
       const side = i ? 1 : -1;
       const beat = phase + i*Math.PI;
       const reach = lerp(.254*Math.sin(beat)*stride,.39,sit);
-      const lift = .115*Math.max(0,Math.cos(beat))*stride*(1-sit);
+      const lift = dance*.12*Math.max(0,side*Math.sin(rhythm)) + .115*Math.max(0,Math.cos(beat))*stride*(1-sit);
       const drop = hips.position.y-.108-lift;
       const bend = Math.acos(clamp(Math.hypot(reach,drop)/.78,0,1));
       hip.rotation.x = Math.atan2(reach,drop)+bend;
       knee.rotation.x = -2*bend;
       foot.rotation.x = -hip.rotation.x-knee.rotation.x;
       arm.rotation.set(lerp(-.68*Math.sin(beat)*stride,.39,sit),0,side*(.15-.32*sit+.015*breath));
-      elbow.rotation.x = .18+.32*stride+.38*sit;
+      elbow.rotation.set(.18+.32*stride+.38*sit,0,0);
+      if (i && hello) {
+        arm.rotation.z += 1.94*hello;
+        elbow.rotation.z = hello*(.78 + .48*Math.sin(2*rhythm));
+      }
+      if (dance) {
+        arm.rotation.z += side*(1.12*dance + .85*side*sway);
+        arm.rotation.x += .55*dance*Math.cos(rhythm);
+        elbow.rotation.x += .72*dance;
+        elbow.rotation.z = side*dance*.34;
+      }
     });
   }
   return { group, shadow, pose };

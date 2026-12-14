@@ -37,7 +37,7 @@ export default {
         typeof area !== 'string' || !/^[a-zA-Z0-9-]{1,36}$/.test(area) ||
         ![coat,skin,pack].every(n=>Number.isInteger(n)&&n>=0&&n<4) ||
         ![x,z,yaw].every(n=>Number.isFinite(n)&&Math.abs(n)<500) ||
-        !['walk','sit','drive'].includes(mode)) return reply({},400);
+        !['walk','sit','drive','wave','dance'].includes(mode)) return reply({},400);
     const now = Date.now();
     const data = JSON.stringify({name,area,x,z,yaw,mode,coat,skin,pack});
     const [, , snapshot] = await db.batch([

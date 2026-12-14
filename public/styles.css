@@ -512,3 +512,18 @@ html.exhibition-expanded { overflow: hidden; }
 @media (orientation:landscape) and (max-height:520px) {
   #party { width:min(42rem,94vw); }
 }
+
+.stage-foot { flex-wrap: wrap; }
+#gestures { display:flex; gap:.32rem; white-space:nowrap; }
+#gestures button { border:1px solid #c3b6e1; color:#473080; background:#f4f0ff; border-radius: .6rem; padding:.48rem .65rem; font-weight:700; }
+#gestures button[aria-pressed=true] { color:white; background:#553699; }
+#gestures button:hover { border-color:#553699; }
+@media(any-pointer:coarse) {
+  #gestures button { min-height:44px; touch-action:manipulation; }
+  .stage[data-fullscreen=true] .stage-foot { right:var(--right); width:fit-content; max-width:calc(100% - var(--left) - var(--right) - 5rem); gap:.25rem; }
+  .stage[data-fullscreen=true] #gestures button { padding:.3rem .48rem; min-height:40px; }
+}
+@container(max-width:34rem) {
+  .stage-foot #scene-mode { display:none }
+  .stage-foot #controls-text { width:100%; }
+}

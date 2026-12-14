@@ -1,4 +1,4 @@
-import { mountParty } from './party.js?v=37';
+import { mountParty } from './party.js?v=38';
 import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
@@ -208,6 +208,7 @@ function update() {
   stage.dataset.scene = active ? 'street' : 'hall';
   stage.dataset.lighting = !active && hallNight ? 'night' : 'day';
   get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : assembly ? hallTitle : local(`${className} 虛擬展館`, `Class ${className} Virtual Gallery`);
+  get('gestures').hidden = !available || !!tourState || seated || view === 'drive';
   get('orientation').hidden = !available;
   get('scene-links').hidden = !available || !!tourState;
   get('guide-start').hidden = !!active || seated;
@@ -260,6 +261,16 @@ function setView(mode) {
   view = mode;
   viewer.setView(mode);
   update();
+}
+
+for (const btn of get('gestures').children) {
+  btn.onclick = () => {
+    if (!available || seated || tourState || view === 'drive') return;
+    if (view !== 'follow') setView('follow');
+    viewer.gesture(btn.dataset.gesture);
+    if (stage.dataset.menu === 'true') get('game-menu').click();
+    viewport.focus({preventScroll:true});
+  };
 }
 
 function setPhotoView(view) {
@@ -323,9 +334,12 @@ async function init() {
   get('no-webgl').hidden = true;
   try {
     const [{ createViewer }, { prepareProcessBoard }] = await Promise.all([
-      import('./viewer.js?v=37'), import('./hall-graphics.js'),
+      import('./viewer.js?v=38'), import('./hall-graphics.js'),
     ]);
     viewer = createViewer(viewport, {
+      gesture(action) {
+        for (const btn of get('gestures').children) btn.setAttribute('aria-pressed',String(btn.dataset.gesture===action));
+      },
       walk, openRecord, neighbour: showNeighbour,
       tour(status) { tourState = status; update(); },
       seat(action, sitting) {
