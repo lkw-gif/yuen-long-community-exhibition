@@ -251,6 +251,8 @@ function update() {
   get('gestures').hidden = !available || !!tourState || seated || view === 'drive';
   get('orientation').hidden = !available;
   get('scene-links').hidden = !available || !!tourState;
+  get('face-view').hidden = view !== 'follow' || seated;
+  get('face-view').textContent = viewer?.front ? local('背面','Back view') : local('正面','Front view');
   get('guide-start').hidden = !!active || seated;
   get('guide-bar').hidden = !available || !tourState;
   get('audio-settings').hidden = !available && !get('audio-settings').querySelector('[aria-pressed=true]');
@@ -375,7 +377,7 @@ async function init() {
   get('no-webgl').hidden = true;
   try {
     const [{ createViewer }, { prepareProcessBoard }] = await Promise.all([
-      import('./viewer.js?v=39'), import('./hall-graphics.js'),
+      import('./viewer.js?v=40'), import('./hall-graphics.js'),
     ]);
     viewer = createViewer(viewport, {
       gesture(action) {
@@ -446,6 +448,13 @@ get('return-hall').addEventListener('click', () => {
   viewport.focus({ preventScroll: true });
   announce(local(`已返回${groupText(exhibits[group])}展枱`, `Returned to Group ${exhibits[group].group}'s table.`));
 });
+
+get('face-view').onclick = () => {
+  viewer.flipCamera();
+  update();
+  if (stage.dataset.menu === 'true') get('game-menu').click();
+  viewport.focus({preventScroll:true});
+};
 
 get('guide-start').onclick = () => {
   view = 'walk';

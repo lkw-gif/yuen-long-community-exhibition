@@ -86,7 +86,7 @@ export function createViewer(viewport, events, processImages) {
   let driving = false;
   let animateStreet = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let gait = 0;
+  let gait = 0, front = false;
   let direction = 0;
   let idleTimer;
   let previousDraw = 0;
@@ -150,6 +150,7 @@ export function createViewer(viewport, events, processImages) {
       const x = THREE.MathUtils.clamp(pose.x, bench.x - reach, bench.x + reach);
       pose = { x, z: bench.z + .16, yaw: Math.PI, pitch: .24 };
     }
+    front = false;
     if (!reducedMotion) seatTransition = { origin, start: performance.now() };
     updateNearby();
     schedule();
@@ -197,7 +198,7 @@ export function createViewer(viewport, events, processImages) {
         return Math.abs(dx) < table.halfW + 1 && Math.abs(dz) < table.halfD + 1.85 &&
           dx*Math.sin(yaw) - dz*Math.cos(yaw) > 0;
       });
-      const desiredLift = atTable ? 1 : 0;
+      const desiredLift = atTable && !front ? 1 : 0;
       tableLift = reducedMotion ? desiredLift : THREE.MathUtils.damp(tableLift, desiredLift, 6, dt);
       avatar.pose({x:px, z:pz, yaw:standingPose ? Math.PI : moving ? direction : yaw,
         floor:inStreet ? .30 : .014, dt, phase:gait, walking:moving, atTable, action, age,
@@ -216,10 +217,10 @@ export function createViewer(viewport, events, processImages) {
         playerCar.position.set(pose.x, floor, pose.z);
         playerCar.rotation.y = -pose.yaw;
       }
-      const cameraYaw = yaw + (driving ? driveLook : 0);
+      const cameraYaw = yaw + (driving ? driveLook : front ? Math.PI : 0);
       const backwardsX = -Math.sin(cameraYaw);
       const backwardsZ = Math.cos(cameraYaw);
-      const distance = driving ? 6.7 : inStreet ? 3.8 : 3.35;
+      const distance = driving ? 6.7 : front ? 2.85 : inStreet ? 3.8 : 3.35;
       let offset = .36;
       for (; offset < distance; offset += .18) {
         if (!seatTransition && !passable(state.bounds, state.blockers, px + backwardsX * (offset + .18), pz + backwardsZ * (offset + .18), .15)) break;
@@ -229,6 +230,9 @@ export function createViewer(viewport, events, processImages) {
       if (driving) {
         camera.position.set(x, floor + 2.68 + offset * .27, z);
         camera.lookAt(px - backwardsX * 1.8, floor + 1.43 + pitch * 2.2, pz - backwardsZ * 1.8);
+      } else if (front) {
+        camera.position.set(x, floor + 1.42 + Math.max(0,2.25-offset)*.54, z);
+        camera.lookAt(px, floor + 1.01, pz);
       } else {
         const target = 1.45;
         camera.position.set(x, floor + (2.19 + tableLift * 1.16) + Math.max(0,2.4-offset)*.7, z);
@@ -347,7 +351,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function updateNearby() {
-    const closest = traffic && !driving && !overview ? traffic.nearest(pose) : -1;
+    const closest = traffic && !driving && !overview && !front ? traffic.nearest(pose) : -1;
     if (closest !== neighbour) {
       neighbour = closest;
       traffic?.talk(-1, pose);
@@ -463,6 +467,7 @@ export function createViewer(viewport, events, processImages) {
     resetInput();
     standingPose = undefined;
     seatTransition = undefined;
+    front = false;
     tableLift = 0;
     pose = { ...state.start };
     overview = false;
@@ -681,6 +686,8 @@ export function createViewer(viewport, events, processImages) {
       state.scene.add(avatar.group,avatar.shadow);
       schedule();
     },
+    get front() { return front; },
+    flipCamera() { front = !front; schedule(); },
     gesture, startTour, stopTour,
     pauseTour() { tour?.pause(); schedule(); },
     nextStop() { if (tour && !tour.next()) stopTour(); schedule(); },
@@ -712,6 +719,7 @@ export function createViewer(viewport, events, processImages) {
       }
       overview = mode === 'overview';
       follow = mode === 'follow';
+      front = false;
       driving = mode === 'drive';
       schedule();
     },
