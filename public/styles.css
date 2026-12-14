@@ -527,3 +527,24 @@ html.exhibition-expanded { overflow: hidden; }
   .stage-foot #scene-mode { display:none }
   .stage-foot #controls-text { width:100%; }
 }
+.exhibits li {position:relative;display:grid}
+.exhibits .exhibit {padding-right:3.2rem}
+.heart {position:absolute;right:.28rem;top:50%;transform:translateY(-50%);color:#aa2956;background:white;border:1px solid #efccda;min-width:44px;min-height:44px;border-radius:16px;font-size:.88rem;font-weight:700;padding:.22rem}
+.heart[aria-pressed=true],.heart:hover {color:#ae1346;background:#ffe6ed;border-color:#ed8fad}
+#teacher-panel {border-top:1px solid var(--line);margin-top:.7rem;padding:.75rem 0}
+#teacher-panel summary {font-weight:700;cursor:pointer;color:#553699}
+#teacher-panel p {font-size:.86rem;margin:.5rem 0}
+#teacher-panel input {width:100%;padding:.55rem;border:1px solid #9eb9cd;border-radius:.35rem;font-size:1rem;margin-bottom:.6rem}
+#teacher-panel [role=alert] {color:#a32345}
+#teacher-banner {position:absolute;left:50%;transform:translateX(-50%);bottom:4.8rem;z-index:2;white-space:nowrap;background:#503484;color:white;border:1px solid white;border-radius:2rem;padding:.7rem .85rem;font-weight:700;font-size:.83rem}
+#weather {cursor:pointer;font-family:inherit;background:#164d62;color:white}
+@media(max-width:560px){
+  .exhibits .exhibit {padding-right:.41rem}
+  .heart {right:.55rem;top:.58rem;transform:none}
+}
+.card-text {overflow-wrap:anywhere}
+@media(min-width:561px) and (max-width:1100px) {
+  html[lang^=en] .exhibits .exhibit {grid-template-columns:3.65rem minmax(0,1fr);gap:.4rem}
+  html[lang^=en] .card-text strong {font-size:.88rem}
+}
+#teacher-panel button:disabled {opacity:.55}

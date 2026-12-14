@@ -1,7 +1,7 @@
 import { local as t } from './language.js';
 import { assembly, hallClasses, className, exhibits } from './exhibits.js';
 
-import { syncRoom, leaveRoom, usingHttp } from './room-link.js?v=38';
+import { syncRoom, leaveRoom, usingHttp, teach } from './room-link.js?v=39';
 const randomKey = () => crypto.randomUUID().replaceAll('-','');
 const hall = assembly ? 'assembly' : 'class-' + className;
 const outfits = [
@@ -32,6 +32,14 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
       <div class="party-actions"><button type="submit" class="primary-button"></button>
       <button type="button" id="leave-room" class="text-button">${t('離開房間','Leave room')}</button></div>
       <p role="status"></p>
+      <details id="teacher-panel">
+        <summary>${t('老師帶隊','Teacher controls')}</summary>
+        <p>${t('老師輸入密碼即可集合全房同學。請大家選用同一展館及房間碼。','Enter the teacher password to lead the group. Use the same gallery and room code.')}</p>
+        <input type="password" autocomplete="off" maxlength="64" aria-label="${t('老師密碼','Teacher password')}" placeholder="${t('老師密碼','Teacher password')}">
+        <button type="button" class="primary-button" id="gather">${t('集合並帶隊','Gather and lead')}</button>
+        <button type="button" class="text-button" id="release" hidden>${t('結束帶隊','End tour')}</button>
+        <p role="alert"></p>
+      </details>
       <div id="recovery" hidden>
         <button type="button" class="text-button"></button>
       </div>
@@ -93,6 +101,76 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   let pending;
   let lastSuccess = 0;
   let session, timer, generation = 0, players = [], previousRoster = '';
+  const panel=form.querySelector('#teacher-panel'), password=panel.querySelector('input');
+  const gather=form.querySelector('#gather'), release=form.querySelector('#release'), feedback=panel.querySelector('p[role]');
+  const banner=document.createElement('button');
+  banner.id='teacher-banner';
+  banner.hidden=true;
+  stage.querySelector('#viewport').append(banner);
+  let lead, skipped, lastArea, lastEvent, joiningPassword;
+  function controls() {
+    panel.hidden=!!session?.street || (!session && currentStreet()>=0);
+    gather.disabled=!!session?.street || (!session && !password.value);
+    password.hidden=!!lead?.own;
+    release.hidden=!lead?.own;
+    gather.textContent=!session?t('加入並集合','Join and lead'):lead?.own?t('再次集合','Regroup'):t('集合並帶隊','Gather and lead');
+    banner.hidden=!lead || skipped===lead.event;
+    banner.textContent=lead?.own?t('帶隊中 · 結束帶隊','Leading · End tour'):t('跟隨老師 · 自由參觀','Following teacher · Explore freely');
+  }
+  async function command(action) {
+    if (!session || session.street) return;
+    const original=session;
+    feedback.textContent='';
+    gather.disabled=release.disabled=true;
+    try {
+      const r=await teach(session,action,password.value);
+      if (original!==session) return;
+      if (!r.ok) {
+        if (!dialog.open) dialog.showModal();
+        panel.open=true;
+        feedback.textContent=r.status===403?t('老師密碼不正確。','Incorrect teacher password.'):t('請確認已連線，房間內只可有一位帶隊老師。','Check your connection. Only one teacher can lead a room.');
+        return;
+      }
+      dialog.close();
+      if (stage.dataset.menu==='true') document.getElementById('game-menu').click();
+      if (!pending) start();
+    } catch {
+      feedback.textContent=t('未能連線，請重試。','Connection failed. Please retry.');
+      if (!dialog.open) dialog.showModal();
+    } finally {password.value='';release.disabled=false;controls()}
+  }
+  password.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();gather.click()}};
+  password.oninput=controls;
+  gather.onclick=()=>session?command('gather'):form.requestSubmit();
+  release.onclick=()=>command('end');
+  banner.onclick=()=>{
+    if (lead?.own) return command('end');
+    skipped=lead?.event;
+    getViewer()?.track(null);
+    controls();
+  };
+  function followTeacher(info,list) {
+    lead=info;
+    controls();
+    if (!lead) {lastEvent=null; getViewer()?.track(null);return}
+    if (lead.own || skipped===lead.event) return;
+    const teacher=list.find(p=>p.id===lead.id);
+    if (!teacher) return;
+    const index=exhibits.findIndex(p=>p.id===teacher.area);
+    if (index<0 && teacher.area!==hall) {
+      banner.textContent=t('老師在另一展館 · 自由參觀','Teacher in another hall · Explore freely');
+      getViewer()?.track(null);
+      lastArea=null;
+      return;
+    }
+    if (lastEvent!==lead.event || lastArea!==teacher.area || currentStreet()!==index) {
+      lastEvent=lead.event;
+      lastArea=teacher.area;
+      for(const d of stage.querySelectorAll('dialog[open]'))d.close();
+      visit(index,teacher);
+    }
+    getViewer().track(teacher,parseInt(id.slice(0,4),16)%17);
+  }
   const area = () => exhibits[currentStreet()]?.id ?? hall;
   const presets = form.querySelector('#class-rooms');
   function refreshChoice() {
@@ -126,12 +204,14 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     };
   }
   function render() {
+    controls();
     const count = players.length + 1;
     const outside = currentStreet() >= 0;
     button.title = t('一齊參觀','Visit together');
+    const guidedStreet=outside && session && !session.street;
     room.closest('label').hidden = outside;
     room.disabled = outside;
-    dialog.querySelector('#room-help').textContent = outside
+    dialog.querySelector('#room-help').textContent = guidedStreet ? t('帶隊參觀沿用展館房間。','Guided visits stay in the gallery room.') : outside
       ? t('每個社區房間最多 18 人，滿座會自動分房。','Each street room holds 18. Full rooms split automatically.')
       : t('揀班別或直接輸入房間碼（4–12 個英文字母或數字）。每房最多 18 人，預設班房滿座會自動分房。','Choose a class or type a code of 4–12 letters or digits. Class rooms split automatically at 18.');
     button.textContent = session ? (session.street ? t('社區 ','Street ')+(session.slot||1) : session.room) + ' · '+count : t('一齊參觀','Visit together');
@@ -196,7 +276,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     pending = new AbortController();
     const controller = pending;
     const deadline = setTimeout(() => controller.abort(), 11000);
-    let list, responseCode;
+    let list, responseCode, guide;
     try {
       const response = await syncRoom(payload,controller.signal);
       if (token !== generation) return;
@@ -224,6 +304,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
         return;
       }
       if (!response.ok) throw Error();
+      guide=response.lead;
       list = await response.json();
       if (!Array.isArray(list)) throw new Error('Unexpected visitor response');
     } catch {
@@ -255,6 +336,12 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     lastPose = payload;
     hideRecovery();
     nextPoll(token, usingHttp ? 5000 : !list.length ? 2300 : walking ? 560 : 1250);
+    if (joiningPassword) {
+      password.value=joiningPassword;
+      joiningPassword=null;
+      command('gather');
+    }
+    if (guide?.event!==lead?.event || players!==list || guide) followTeacher(guide,list);
     if (players === list && !arriving && button.dataset.connected) return;
     button.dataset.connected = "true";
     try {
@@ -266,7 +353,7 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
         arriving = false;
       }
       viewer.showPlayers(players.filter(p=>p.area===area()));
-      status.textContent = (currentStreet() >= 0 ? t('社區 ','Street ') + (session.slot || 1) : session.room) + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 18';
+      status.textContent = (session.street ? t('社區 ','Street ') + (session.slot || 1) : session.room) + ' · ' + t('在線 ','Online ') + (players.length+1) + ' / 18';
       render();
     } catch (error) {
       console.warn('Visitor display failed', error);
@@ -291,6 +378,8 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     clearTimeout(timer);
     if (session) leaveRoom(session);
     session = null;
+    lead=lastEvent=skipped=joiningPassword=null;
+    getViewer()?.track(null);
     players = [];
     status.textContent = '';
     getViewer()?.showPlayers([]);
@@ -304,7 +393,8 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   };
   dialog.querySelector('.close-button').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
-    if (session && failures >= 2) showRecovery();
+    password.value=''; feedback.textContent='';
+    if (session  && failures >= 2) showRecovery();
     if (session) {
       room.value = session.room;
       refreshChoice();
@@ -323,8 +413,9 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
     const data = new FormData(form);
     const style = Object.fromEntries(outfits.map(([field])=>[field,Number(data.get(field))]));
     if (session && session.room !== room.value) disconnect();
+    if (!session && panel.open && !panel.hidden) joiningPassword=password.value;
     arriving = !session;
-    session = {slot:session?.slot,street:exhibits[currentStreet()]?.id,key:id,room:room.value,name,...style};
+    session = {slot:session?.slot,street:session && !session.street ? undefined : exhibits[currentStreet()]?.id,key:id,room:room.value,name,...style};
     if (!getViewer()) {
       session = null;
       status.textContent = t('請等展館載入後再加入。','Wait for the gallery to load before joining.');
@@ -349,6 +440,11 @@ export function mountParty(stage, getViewer, currentStreet, visit) {
   render();
   return changeRoom;
   function changeRoom() {
+    if (session && !session.street && (lead || (currentStreet()<0 && !previousRoom))) {
+      if (lead && !lead.own) banner.onclick();
+      if (!pending) start();
+      return;
+    }
     const project = exhibits[currentStreet()];
     if (project && !previousRoom) {
       previousRoom = session?.room ?? room.value;

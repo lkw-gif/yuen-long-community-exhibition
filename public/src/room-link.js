@@ -49,7 +49,11 @@ export async function syncRoom(payload,signal) {
   if (data.rows) previous = data.rows.map(([id,name,area,x,z,yaw,mode,coat,skin,pack]) =>
     ({id,name,area,x,z,yaw,mode,coat,skin,pack}));
   version = data.version;
-  return {ok:true,status:200,json:()=>previous};
+  return {ok:true,status:200,lead:data.lead,json:()=>previous};
+}
+
+export async function teach({room,key},command,password) {
+  return fetch(base+room,{method:'POST',credentials:'omit',body:JSON.stringify({room,key,command,password}),signal:AbortSignal.timeout(9000)});
 }
 
 async function send(url,body,signal) {

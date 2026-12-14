@@ -1,4 +1,4 @@
-import { mountParty } from './party.js?v=38';
+import { mountParty } from './party.js?v=39';
 import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
@@ -115,7 +115,7 @@ const changeRoom = mountParty(stage, () => available ? viewer : null, () => stre
   if (street !== index) {
     street = index;
     near = -1;
-    selection = index;
+    if(index>=0)selection = index;
     viewer.load(exhibits[index]);
   }
   setView('follow');
@@ -167,6 +167,36 @@ for (const [i, [zhTitle, enTitle, zhBody, enBody]] of processSteps.entries()) {
 }
 
 
+const weather=get('weather');
+weather.setAttribute('aria-label',local('時間與天氣','Time and weather'));
+for(const [value,zh,en] of [['day','☀ 日間','☀ Day'],['dusk','◒ 黃昏','◒ Dusk'],['night','☾ 夜景','☾ Night'],['rain','☂ 雨天','☂ Rain']]) {
+  weather.add(new Option(local(zh,en),value));
+}
+weather.onchange=()=>viewer?.setWeather(weather.value);
+const hearts=new Map();
+const heartsKey='yl-hearts-1';
+let visitor=crypto.randomUUID().replaceAll('-','');
+try {
+  visitor=localStorage.getItem(heartsKey)||visitor;
+  localStorage.setItem(heartsKey,visitor);
+} catch {}
+let busy=false;
+async function refreshHearts(project,liked) {
+  if(busy)return;
+  busy=true;
+  try {
+    const response=await fetch('https://keilong-exhibition-rooms.yuen-long-community-exhibition.workers.dev/hearts',{method:'POST',body:JSON.stringify({key:visitor,project,liked}),signal:AbortSignal.timeout(9000)});
+    if(!response.ok)throw Error();
+    const rows=await response.json();
+    for(const [id,btn] of hearts) {
+      const row=rows.find(r=>r.project===id);
+      btn.setAttribute('aria-pressed',String(!!row?.mine));
+      btn.textContent=(row?.mine?'♥':'♡')+' '+(row?.total||0);
+    }
+  } catch {
+    if(project)announce(local('未能送出心心，請重試。','Could not update your heart. Try again.'));
+  } finally {busy=false}
+}
 for (const [index, exhibit] of exhibits.entries()) {
   const item = document.createElement('li');
   const button = document.createElement('button');
@@ -185,7 +215,16 @@ for (const [index, exhibit] of exhibits.entries()) {
   title.textContent = titleText(exhibit);
   description.append(label, title);
   button.append(thumb, description);
-  item.append(button);
+  const heart=document.createElement('button');
+  heart.className='heart';
+  heart.type='button';
+  heart.textContent='♡';
+  heart.setAttribute('aria-pressed','false');
+  heart.title=local('送心心畀','Like ')+titleText(exhibit);
+  heart.setAttribute('aria-label',heart.title);
+  heart.onclick=()=>refreshHearts(exhibit.id,heart.getAttribute('aria-pressed')!=='true');
+  hearts.set(exhibit.id,heart);
+  item.append(button,heart);
   get('exhibits').append(item);
   buttons.push(button);
   button.addEventListener('click', () => {
@@ -197,6 +236,7 @@ for (const [index, exhibit] of exhibits.entries()) {
   });
 }
 
+refreshHearts();
 function announce(message) {
   get('announcer').textContent = message;
 }
@@ -227,6 +267,7 @@ function update() {
   get('return-hall').hidden = !active;
   get('current-photos').hidden = !active;
   get('drive-view').hidden = !active;
+  weather.hidden=!active;
   get('traffic-toggle').hidden = !active;
   get('traffic-toggle').setAttribute('aria-pressed', String(animateStreet));
   get('touch-controls').hidden = !available || overhead || seated || !!tourState || !touch.matches;
@@ -334,7 +375,7 @@ async function init() {
   get('no-webgl').hidden = true;
   try {
     const [{ createViewer }, { prepareProcessBoard }] = await Promise.all([
-      import('./viewer.js?v=38'), import('./hall-graphics.js'),
+      import('./viewer.js?v=39'), import('./hall-graphics.js'),
     ]);
     viewer = createViewer(viewport, {
       gesture(action) {

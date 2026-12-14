@@ -111,6 +111,7 @@ function facade(colour, width, height, style, detail = false) {
   const shades = ['#63868c', '#506d78', '#7999a2', '#456170', '#a8b6ae'];
   const tw = detail ? 512 : 256;
   const th = detail ? 1024 : 512;
+  const lights=[];
   const texture = canvasTexture(tw, th, ctx => {
     ctx.fillStyle = colour;
     ctx.fillRect(0, 0, tw, th);
@@ -131,6 +132,7 @@ function facade(colour, width, height, style, detail = false) {
         const h = dy * (glassy ? 0.81 : 0.58);
         ctx.fillStyle = paint.clone().lerp(new THREE.Color('#283b49'), glassy ? .30 : .50).getStyle();
         ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+        if ((col*11+row*17+row*col)%13<5) lights.push([x,y,w,h]);
         const variation = (col * 7 + row * 3) % shades.length;
         if (detail) {
           const gradient = ctx.createLinearGradient(0, y, 0, y + h);
@@ -172,7 +174,19 @@ function facade(colour, width, height, style, detail = false) {
       ctx.fillRect(0, (row + 1) * dy - (detail ? 4 : 2), tw, detail ? 4 : 2);
     }
   });
-  return new THREE.MeshStandardMaterial({ map: texture, roughness: glassy ? 0.43 : 0.76 });
+  const surface=new THREE.MeshStandardMaterial({ map: texture, roughness: glassy ? 0.43 : 0.76 });
+  surface.userData.windows=()=>{
+    surface.emissiveMap=canvasTexture(128,256,c=>{
+      c.scale(128/tw,256/th);
+      c.fillStyle='black'; c.fillRect(0,0,tw,th);
+      lights.forEach(([x,y,w,h],i)=>{
+        c.fillStyle=['#ffcb80','#fff2cc','#ffdbae','#90b4d2'][i%4];
+        c.fillRect(x,y,w*.46,h); c.fillRect(x+w*.54,y,w*.46,h);
+      });
+    });
+    surface.needsUpdate=true;
+  };
+  return surface;
 }
 
 function building(group, mat, point, detail) {
@@ -1093,8 +1107,63 @@ export function makeStreet(exhibit) {
     item.receiveShadow = true;
     item.castShadow = !!item.userData.shadowCaster;
   });
+  const sky=scene.children.find(o=>o.isHemisphereLight);
+  const [sun,fill]=scene.children.filter(o=>o.isDirectionalLight);
+  const facades=new Set();
+  scene.traverse(o=>{
+    for(const m of Array.isArray(o.material)?o.material:[o.material]) if(m?.userData.windows) facades.add(m);
+  });
+  const presets={
+    day:['#d6e7e7','#e1efff',1.85,'#fff0d8',2.47,.45,0,88,234],
+    dusk:['#ffc399','#e6b9cc',1.26,'#ff9b52',2.8,.35,.39,56,186],
+    night:['#101f42','#9ab6ea',.99,'#9abaff',.68,.24,1.12,36,145],
+    rain:['#8397a7','#c9ddea',1.18,'#d1e2eb',.65,.31,.16,14,91],
+  };
+  let rain;
+  function setWeather(mode) {
+    const [horizon,ambient,strength,key,power,rim,glow,near,far]=presets[mode];
+    scene.background.set(horizon); scene.fog.color.set(horizon);
+    scene.fog.near=near;scene.fog.far=far;
+    sky.color.set(ambient);sky.intensity=strength;
+    sky.groundColor.set(mode==='night'?'#576685':'#a2967e');
+    sun.position.y=mode==='dusk'?32:113;
+    sun.color.set(key);sun.intensity=power;fill.intensity=rim;
+    for(const m of facades) {
+      if(glow && !m.emissiveMap) m.userData.windows();
+      m.emissive.setScalar(glow);
+    }
+    if(mode==='rain' && !rain) {
+      const n=matchMedia('(pointer:coarse)').matches?450:1000;
+      const vertices=new Float32Array(n*6);
+      for(let i=0;i<vertices.length;i+=6) {
+        vertices[i]=Math.random()*42-21;
+        vertices[i+1]=Math.random()*15;
+        vertices[i+2]=Math.random()*42-21;
+        vertices[i+3]=vertices[i]+.045;
+        vertices[i+4]=vertices[i+1]-.42;
+        vertices[i+5]=vertices[i+2];
+      }
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3));
+      rain=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0xe8f6ff,transparent:true,opacity:.48,depthWrite:false}));
+      rain.frustumCulled=false;
+      scene.add(rain);
+    }
+    if(rain)rain.visible=mode==='rain';
+  }
+  function rainfall(dt,pose) {
+    if(!rain?.visible)return;
+    rain.position.set(pose.x,0,pose.z);
+    const position=rain.geometry.attributes.position, a=position.array;
+    for(let i=1;i<a.length;i+=6){
+      a[i]=(a[i]+15-dt*13)%15;
+      a[i+3]=a[i]-.42;
+    }
+    position.needsUpdate=true;
+  }
   const [x, z] = world(...exhibit.start);
   return {
+    setWeather,rainfall,
     scene, tables: [], blockers, bounds: { x: SIZE.width / 2 - .4, z: SIZE.depth / 2 - .4 },
     start: { x, z, yaw: exhibit.start[2], pitch: .045 },
     frame: { x: 0, z: 0, width: SIZE.width, depth: SIZE.depth },
@@ -1107,11 +1176,12 @@ export function disposeScene(scene) {
   const textures = new Set();
   scene.traverse(object => {
     if (object.isLight) object.shadow?.dispose();
-    if (!object.isMesh) return;
+    if (!object.isMesh && !object.isLineSegments) return;
     if (object.isInstancedMesh) object.dispose();
     if (!shared.has(object.geometry)) geometries.add(object.geometry);
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
       materials.add(material);
+      if(material.emissiveMap) textures.add(material.emissiveMap);
       if (material.map) textures.add(material.map);
     }
   });

@@ -4,7 +4,7 @@ import { drawPlan } from './hall-graphics.js';
 import { SIZE } from './exhibits.js';
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { disposeScene, makeHall, makeStreet } from './scenes.js';
+import { disposeScene, makeHall, makeStreet } from './scenes.js?v=39';
 import { nearbyBench, move, passable, WALK_SPEED } from './navigation.js';
 import { makeVisitor, durations } from './visitor.js?v=38';
 import { nearestRoad, roadPaths } from './road-network.js';
@@ -41,7 +41,38 @@ export function createViewer(viewport, events, processImages) {
   let driveLook = 0;
   const bindings = new AbortController();
   let state;
-  let pose;
+  let pose, target;
+  let weather='day';
+  function track(teacher,slot) {
+    target=null;
+    if(!teacher)return;
+    for(let i=0;i<18;i++) {
+      const a=teacher.yaw+((slot+i)%6-2.5)*.43;
+      const d=2.2+Math.floor((slot+i)%18/6)*1.15;
+      const x=teacher.x-d*Math.sin(a),z=teacher.z+d*Math.cos(a);
+      if(passable(state.bounds,state.blockers,x,z,.35)){
+        target={x,z,yaw:teacher.yaw}; break;
+      }
+    }
+    target??={x:teacher.x,z:teacher.z,yaw:teacher.yaw};
+    schedule();
+  }
+  function approach(dt) {
+    const dx=target.x-pose.x,dz=target.z-pose.z;
+    const distance=Math.hypot(dx,dz);
+    const delta=target.yaw-pose.yaw;
+    const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
+    const blend=1-Math.exp(-dt*6);
+    const x=pose.x+dx*blend,z=pose.z+dz*blend;
+    moving=distance>.04;
+    if(moving) {
+      direction=Math.atan2(dx,-dz);
+      gait+=Math.min(distance*blend*4.35,dt*12.8);
+    }
+    if(distance>8 || !passable(state.bounds,state.blockers,x,z,.35)) Object.assign(pose,target);
+    else Object.assign(pose,{x,z,yaw:pose.yaw+turn*blend});
+    if(!moving && Math.abs(turn)<.01)target=null;
+  }
   let inStreet = false;
   let overview = false;
   let follow = false;
@@ -363,7 +394,8 @@ export function createViewer(viewport, events, processImages) {
     const prevX = pose.x, prevZ = pose.z;
     if (touring) {
       if (!tour.advance(last ? Math.min(.25, (now - last) / 1000) : elapsed)) stopTour();
-    } else if (receivingInput) navigate(elapsed);
+    } else if(target && !standingPose && !overview && !driving) approach(elapsed);
+    else if (receivingInput) navigate(elapsed);
     else moving = false;
     if (inStreet) updateMap();
     if (!driving && !overview && !standingPose) {
@@ -373,10 +405,11 @@ export function createViewer(viewport, events, processImages) {
     if (traffic && animateStreet) traffic.step(elapsed, driving ? pose : undefined);
     positionCamera(now);
     peers.draw(now, elapsed, inStreet, camera);
+    state.rainfall?.(reducedMotion?0:elapsed,pose);
     renderer.render(state.scene, camera);
     events.heading(overview ? azimuth : pose.yaw);
     updateNearby();
-    const active = !!action || (peers.active && !document.hidden) || touring || receivingInput || (traffic && animateStreet && !document.hidden);
+    const active = (!!target && !standingPose && !overview && !driving && !tour) || (inStreet && weather==='rain' && !reducedMotion) || !!action || (peers.active && !document.hidden) || touring || receivingInput || (traffic && animateStreet && !document.hidden);
     last = active ? now : 0;
     if (touring && tour?.resting) tourWake = setTimeout(schedule, 200);
     else if (active || seatTransition) schedule();
@@ -405,6 +438,7 @@ export function createViewer(viewport, events, processImages) {
     if (mobile && renderer.getPixelRatio() !== normalRatio) renderer.setPixelRatio(normalRatio);
     if (state) disposeScene(state.scene);
     state = scene;
+    state.setWeather?.(weather);
     state.setNight?.(hallNight);
     avatar = makeVisitor(appearance);
     state.scene.add(avatar.group, avatar.shadow);
@@ -423,6 +457,7 @@ export function createViewer(viewport, events, processImages) {
   }
 
   function reset() {
+    target=null;
     if (action) gesture('');
     stopTour();
     resetInput();
@@ -678,6 +713,13 @@ export function createViewer(viewport, events, processImages) {
       overview = mode === 'overview';
       follow = mode === 'follow';
       driving = mode === 'drive';
+      schedule();
+    },
+    track,
+    setWeather(value) {
+      weather=value;
+      state.setWeather?.(value);
+      renderer.shadowMap.needsUpdate=true;
       schedule();
     },
     setTraffic(enabled) {
