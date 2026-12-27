@@ -1,7 +1,9 @@
+import { walkways, rise, run, landing, phase, surface } from './walkways.js';
+import { nearestRoad, roadPaths } from './road-network.js?v=45';
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { assembly, catalogue, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=44';
-import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=44';
+import { assembly, catalogue, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=45';
+import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=45';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -313,21 +315,131 @@ function tree(group, mat, x, z, scale = 1, variant = 0) {
   }
 }
 
-function bridge(group, mat, [x, z, angle, span]) {
-  const structure = new THREE.Group();
-  const [px, pz] = world(x, z);
-  structure.position.set(px, 0, pz);
-  structure.rotation.y = angle;
-  group.add(structure);
-  const white = mat('#efece3');
-  box(structure, white, 0, 3.95, 0, span, .33, 1.65);
-  for (const end of [-1, 1]) {
-    box(structure, white, end * (span / 2 - .35), 1.98, 0, .38, 3.96, .44);
-    box(structure, white, 0, 4.5, end * .76, span, .15, .08);
-    for (let step = 0; step <= 6; step += 1) {
-      box(structure, white, (step / 6 - .5) * (span - .2), 4.24, end * .76, .08, .63, .08);
+function footbridge(group,mat,b) {
+  const concrete=mat('#e3dfd3'), metal=mat('#507379'), stripe=mat('#f6c747');
+  const top=.3+rise;
+  const beam=(a,y,c,h,width)=>{
+    const x=c[0]-a[0],z=c[1]-a[1],len=Math.hypot(x,z);
+    const m=box(group,metal,(a[0]+c[0])/2,(y+h)/2,(a[1]+c[1])/2,Math.hypot(len,h-y),width,width);
+    m.rotation.order='YXZ';m.rotation.y=-Math.atan2(z,x);m.rotation.z=Math.atan2(h-y,len);
+  };
+  const {cx,cz,dx,dz,span,ends}=b;
+  box(group,concrete,cx,top-.16,cz,span,.32,2).rotation.y=-Math.atan2(dz,dx);
+  for(const sign of [-1,1]){
+    const line=ends.map((e,index)=>{
+      const turn=sign*(dx*e.v-dz*e.u);
+      const inset=turn>.9 ? .95 : turn<-.9 ? -.95 : 0;
+      const shift=index ? -inset : inset;
+      const point=[e.x-sign*dz*.95+shift*dx,e.z+sign*dx*.95+shift*dz];
+      const side=(index?1:-1)*sign*.94;
+      const railEnd=[e.x+e.u-side*e.v,e.z+e.v+side*e.u];
+      box(group,metal,point[0],top+.5,point[1],.065,1.05,.065);
+      for(const h of [.46,1.04])beam(point,top+h,railEnd,top+h,.075);
+      return point;
+    });
+    for(const h of [.46,1.04])beam(line[0],top+h,line[1],top+h,.075);
+    for(let i=1;i<Math.ceil(span/1.5);i++){
+      const t=i/Math.ceil(span/1.5);
+      box(group,metal,line[0][0]*(1-t)+line[1][0]*t,top+.5,line[0][1]*(1-t)+line[1][1]*t,.055,1,.055);
     }
   }
+  for(const {x,z,u,v} of ends){
+    const at=(s,w)=>[x+s*u-w*v,z+s*v+w*u];
+    const rot=-Math.atan2(v,u);
+    box(group,concrete,x,top-.17,z,2,.32,2).rotation.y=rot;
+    box(group,concrete,x,top/2,z,.4,top-.3,.4);
+    for(let j=0;j<24;j++){
+      const [a,c]=at(landing+(j+.5)*run/24,0);
+      const y=top-rise*j/24;
+      box(group,concrete,a,y-.18,c,run/24+.005,.36,2).rotation.y=rot;
+      box(group,stripe,a+u*.12,y+.008,c+v*.12,.05,.018,1.96).rotation.y=rot;
+    }
+    for(const side of [-.94,.94]){
+      for(const h of [.5,1.03])beam(at(1,side),top+h,at(run+1,side),.3+h,.075);
+      for(let j=0;j<=6;j++){
+        const [a,c]=at(1+run*j/6,side);
+        box(group,metal,a,top+.48-rise*j/6,c,.065,1.1,.065);
+      }
+    }
+  }
+}
+
+function garden(group,mat,area,roads,bridges,buildings){
+  const points=area.map(p=>world(...p));
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+  const inside=(x,z)=>{
+    let ok=false;
+    points.forEach(([a,b],i)=>{
+      const [c,d]=points[(i+1)%points.length];
+      if((b>z)!==(d>z)&&x<a+(c-a)*(z-b)/(d-b))ok=!ok;
+    });
+    return ok;
+  };
+  const mid=(Math.min(...zs)+Math.max(...zs))/2;
+  let n=0;
+  for(let x=Math.min(...xs)+1.25;x<Math.max(...xs);x+=2.6){
+    for(let z=Math.min(...zs)+1.3;z<Math.max(...zs);z+=2.6){
+      if(!inside(x,z)||!inside(x+.85,z)||!inside(x,z+.85))continue;
+      const road=nearestRoad(roads,x,z);
+      if(road.distance<road.width/2+1.55||bridges.some(b=>surface(b,x,z)!==null))continue;
+      if(buildings.some(([,a,c,w,d])=>Math.abs(world(a,c)[0]-x)<w*.66+1 && Math.abs(world(a,c)[1]-z)<d*.35+1))continue;
+      if(Math.abs(mid-z)<1.3){
+        box(group,mat('#d9c39d'),x,.17,z,2.59,.035,1.6);
+        continue;
+      }
+      n++;
+      if(n%8===1)tree(group,mat,x,z,.73+n%5*.105,n%3);
+      else if(n%11===4)bench(group,mat,x,z);
+      else if(n%3===2){
+        for(let i=-2;i<=2;i++){
+          mesh(group,CROWN,mat(i%2?'#47844d':'#77a742'),x+i*.41,.43,z,.39,.34,.43);
+          mesh(group,CROWN,mat(['#ffb837','#f4778a','#fff4cf'][(i+2+n)%3]),x+i*.41,.75,z+.1*Math.sin(n+i),.136,.115,.14);
+        }
+      }else for(let i=-2;i<=2;i++){
+        mesh(group,CONE,mat('#679341'),x+i*.12,.34,z+.15*Math.cos(i),.08,.39,.08).rotation.z=i*.22;
+      }
+    }
+  }
+}
+
+function junction(group,mat,road){
+  const {x,z,yaw,width}=road,dx=Math.sin(yaw),dz=-Math.cos(yaw);
+  const frame=mat('#202625'),pole=mat('#919d96');
+  const lamps=['#ff3326','#ffba19','#12ea88','#ff3326','#12ea88'].map(()=>new THREE.MeshBasicMaterial());
+  const root=new THREE.Group();
+  group.add(root);root.position.set(x,0,z);root.rotation.y=-yaw;
+  for(const side of [-1,1]){
+    const head=new THREE.Group();
+    root.add(head);head.position.set(-side*(width/2+.48),0,side*1.85);
+    if(side<0)head.rotation.y=Math.PI;
+    mesh(head,CYLINDER,pole,0,2,0,.071,3.8,.071);
+    box(head,frame,0,3.18,0,.47,1.29,.32);
+    box(head,mat('#f6f7ed'),0,3.18,-.13,.55,1.37,.06);
+    for(let i=0;i<3;i++){
+      const y=3.59-i*.41;
+      mesh(head,CYLINDER,lamps[i],0,y,.172,.15,.027,.15).rotation.x=Math.PI/2;
+      box(head,frame,0,y+.165,.26,.36,.046,.28);
+    }
+    box(head,frame,0,1.95,0,.3,.85,.47);
+    box(head,mat('#f2b631'),0,1.14,0,.25,.24,.2);
+    for(const face of [-1,1])for(let i=0;i<2;i++){
+      const lamp=lamps[3+i],y=2.15-i*.4;
+      mesh(head,CROWN,lamp,face*.16,y+.12,0,.025,.045,.045);
+      box(head,lamp,face*.16,y+.015,0,.025,.13,.061);
+      for(const s of [-1,1]){
+        box(head,lamp,face*.16,y-.095,s*(i ? .045 : .022),.025,.14,.034).rotation.x=i?-s*.55:0;
+        box(head,lamp,face*.16,y+.02,s*.063,.025,.105,.025).rotation.x=i?s*.55:0;
+      }
+    }
+    for(let row=-1;row<=1;row++) box(root,mat('#eeb736'),side*(width/2+.58+row*.19),.374,0,.1,.018,2.5);
+    box(root,mat('#f9f9e7'),-side*width/4,.382,side*3.35,width/2,.018,.27);
+    for(let i=0;i<10;i++)box(root,mat('#edc347'),(i-4.5)*width/10,.385,side*1.55,.12,.02,.29);
+  }
+  return {x,z,dx,dz,stop:false,update(t){
+    const p=phase(t);
+    this.stop=p.red || p.amber;
+    [p.red,p.amber,p.green,!p.walk,p.walk&&p.lit].forEach((on,i)=>lamps[i].color.set(on?['#ff3326','#ffba19','#12ea88','#ff3326','#12ea88'][i]:'#333938'));
+  }};
 }
 
 function streetFurniture(group, mat, x, z, rot) {
@@ -386,16 +498,10 @@ export function makeDistrict(exhibit, detail, mat = palette()) {
     const material = detail ? mat(new THREE.Color(colour).lerp(new THREE.Color('#c3bdad'), .42).getStyle()) : mat(colour);
     box(group, material, pos[0], .036 + i * .008, pos[1], wp * SIZE.width / 100, .06, dp * SIZE.depth / 100);
   });
+  const bridges=walkways(exhibit), roads=roadPaths(exhibit), signals=[];
   for (const area of exhibit.parks) {
     polygon(group, mat(detail ? '#77925e' : '#609343'), area.map(p => world(...p)), .148);
-    if (detail) {
-      const [x, z] = area.reduce((res, p) => [res[0] + p[0] / area.length, res[1] + p[1] / area.length], [0, 0]);
-      for (let i = 0; i < 3; i += 1) {
-        const point = world(x + (i - 1) * 2.3, z + (i % 2) * 2.3);
-        tree(group, mat, ...point, .65 + i * .12, i);
-      }
-      bench(group, mat, ...world(x - 1.3, z + 2.8));
-    }
+    if (detail) garden(group,mat,area,roads,bridges,exhibit.buildings);
   }
   for (const area of exhibit.water ?? []) {
     polygon(group, mat(detail ? '#508d9e' : '#49a5b8', .48), area.map(p => world(...p)), .17);
@@ -456,31 +562,23 @@ export function makeDistrict(exhibit, detail, mat = palette()) {
       }
     }
   });
-  for (const [x, z, direction] of exhibit.crossings) {
+  for (const [x, z, direction] of detail ? [] : exhibit.crossings) {
     const [cx, cz] = world(x, z);
     for (let i = -2; i <= 2; i += 1) {
       const crossing = box(group, paint, cx + (direction === 'x' ? i * .74 : 0), .37, cz + (direction === 'z' ? i * .74 : 0), .43, .018, 4.7);
       crossing.rotation.y = direction === 'x' ? 0 : Math.PI / 2;
     }
-    if (detail) {
-      const label = mat('#b48b3e');
-      for (const side of [-1, 1]) {
-        for (let row = -1; row <= 1; row += 1) {
-          const mx = cx + (direction === 'x' ? 0 : side * 2.95 + row * .19);
-          const mz = cz + (direction === 'z' ? 0 : side * 2.95 + row * .19);
-          box(group, label, mx, .379, mz, direction === 'x' ? 1.8 : .095, .012, direction === 'x' ? .095 : 1.8);
-        }
-      }
-      if (x === exhibit.crossings[0][0] && z === exhibit.crossings[0][1]) {
-        crossingSign(group, mat, cx + (direction === 'z' ? 3.35 : 2.15), cz + (direction === 'x' ? -3.55 : -.8), direction === 'x' ? 0 : Math.PI / 2);
-      }
-    }
   }
   const blockers = exhibit.buildings.map(b => building(group, mat, b, detail));
-  for (const spec of exhibit.bridges ?? []) bridge(group, mat, spec);
+  for (const b of bridges) footbridge(group,mat,b);
+  if(detail) for(const [x,z] of exhibit.crossings) {
+    const signal=junction(group,mat,nearestRoad(roads,...world(x,z)));
+    signal.update(0);
+    signals.push(signal);
+  }
   if (exhibit.heroTree) tree(group, mat, ...world(...exhibit.heroTree), 2.03, 1);
   batchRepeatedMeshes(group);
-  return { group, blockers };
+  return { group, blockers, bridges, signals };
 }
 
 function graphic(group, x, y, z, width, height, pixelsWide, pixelsHigh, paint, transparent = false) {
@@ -1108,7 +1206,7 @@ export function makeStreet(exhibit) {
   scene.fog = new THREE.Fog('#d6e7e7', 88, 234);
   const mat = palette();
   light(scene, true);
-  const { group, blockers } = makeDistrict(exhibit, true, mat);
+  const { group, blockers, bridges, signals } = makeDistrict(exhibit, true, mat);
   scene.add(group);
   box(scene, mat('#938f81'), 0, -.57, 0, 290, .55, 250);
   // Muted volumes beyond the site frame the student work from street level.
@@ -1195,7 +1293,7 @@ export function makeStreet(exhibit) {
   }
   const [x, z] = world(...exhibit.start);
   return {
-    setWeather,rainfall,
+    setWeather,rainfall,bridges,signals,
     scene, tables: [], blockers, bounds: { x: SIZE.width / 2 - .4, z: SIZE.depth / 2 - .4 },
     start: { x, z, yaw: exhibit.start[2], pitch: .045 },
     frame: { x: 0, z: 0, width: SIZE.width, depth: SIZE.depth },

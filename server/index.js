@@ -39,7 +39,7 @@ export default {
         ![x,z,yaw].every(n=>Number.isFinite(n)&&Math.abs(n)<500) ||
         !['walk','sit','drive','wave','dance'].includes(mode)) return reply({},400);
     const now = Date.now();
-    const data = JSON.stringify({name,area,x,z,yaw,mode,coat,skin,pack});
+    const data = JSON.stringify({name,area,x,z,yaw,mode,coat,skin,pack,lift:Math.max(0,Math.min(4.35,Number(payload.lift)||0))});
     const [, , snapshot] = await db.batch([
       db.prepare('DELETE FROM visitors WHERE seen < ?').bind(now-12000),
       db.prepare(`INSERT INTO visitors (room,id,seen,data)

@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { makeVisitor, durations } from './visitor.js?v=38';
-import { makeCar } from './traffic.js?v=44';
-import { disposeScene } from './scenes.js?v=44';
+import { makeCar } from './traffic.js?v=45';
+import { disposeScene } from './scenes.js?v=45';
 
 function nameTag(name) {
   const canvas = document.createElement('canvas');
@@ -82,9 +82,12 @@ export function createPeers() {
       const {x,z,yaw} = player;
       const driving = target.mode === 'drive';
       const seated = target.mode === 'sit';
-      const floor = street ? .30 : .014;
+      const elevation=target.lift||0;
+      player.lift=(player.lift??elevation)*(1-amount)+elevation*amount;
+      if(Math.abs(player.lift-elevation)>.01)animating=true;
+      const floor = street ? .30 + player.lift : .014;
       root.visible = Math.hypot(camera.position.x-x,camera.position.z-z) > .6 || camera.position.y > 4;
-      bounds.center.set(x,1.3,z);
+      bounds.center.set(x,floor+1,z);
       bounds.radius = driving ? 3 : 1.7;
       root.visible = root.visible && frustum.intersectsSphere(bounds);
       if (distance > .015 || Math.abs(Math.sin(delta/2)) > .01) animating = true;

@@ -1,4 +1,4 @@
-import { classes } from './class-list.js?v=44';
+import { classes } from './class-list.js?v=45';
 export { classes };
 const params = new URLSearchParams(globalThis.location?.search);
 const requested = params.get('class')?.toUpperCase();
@@ -7,7 +7,7 @@ export const assembly = params.get('room') === 'assembly' || !params.has('class'
 export const hallClasses = ['2A', '2B', '2C', '2D'];
 const selected = assembly ? hallClasses.filter(name => classes.includes(name)) : [className];
 const collections = await Promise.all(selected.map(async name => {
-  const { default: projects, pending = [] } = await import(`../classes/${name}.js?v=44`);
+  const { default: projects, pending = [] } = await import(`../classes/${name}.js?v=45`);
   const upcoming = pending.filter(entry => !projects.some(p => p.group === entry.group))
     .map(entry => ({ ...entry, titleEn: entry.title, pending: true }));
   return [...projects, ...upcoming].sort((a,b) => a.group - b.group).filter(project => !assembly || project.group <= 4)

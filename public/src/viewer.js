@@ -1,14 +1,15 @@
-import { createPeers } from './peers.js?v=44';
-import { guide } from './guide.js?v=44';
-import { drawPlan } from './hall-graphics.js?v=44';
-import { SIZE } from './exhibits.js?v=44';
+import { stepBridge } from './walkways.js';
+import { createPeers } from './peers.js?v=45';
+import { guide } from './guide.js?v=45';
+import { drawPlan } from './hall-graphics.js?v=45';
+import { SIZE } from './exhibits.js?v=45';
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { disposeScene, makeHall, makeStreet } from './scenes.js?v=44';
+import { disposeScene, makeHall, makeStreet } from './scenes.js?v=45';
 import { nearbyBench, move, passable, WALK_SPEED } from './navigation.js';
 import { makeVisitor, durations } from './visitor.js?v=38';
-import { nearestRoad, roadPaths } from './road-network.js?v=44';
-import { createTraffic, makeCar } from './traffic.js?v=44';
+import { nearestRoad, roadPaths } from './road-network.js?v=45';
+import { createTraffic, makeCar } from './traffic.js?v=45';
 
 const EYE_HEIGHT = 1.65;
 const directionFromKey = new Map([
@@ -46,6 +47,7 @@ export function createViewer(viewport, events, processImages) {
   function track(teacher,slot) {
     target=null;
     if(!teacher)return;
+    pose.lift=0;
     for(let i=0;i<18;i++) {
       const a=teacher.yaw+((slot+i)%6-2.5)*.43;
       const d=2.2+Math.floor((slot+i)%18/6)*1.15;
@@ -201,7 +203,7 @@ export function createViewer(viewport, events, processImages) {
       const desiredLift = atTable && !front ? 1 : 0;
       tableLift = reducedMotion ? desiredLift : THREE.MathUtils.damp(tableLift, desiredLift, 6, dt);
       avatar.pose({x:px, z:pz, yaw:standingPose ? Math.PI : moving ? direction : yaw,
-        floor:inStreet ? .30 : .014, dt, phase:gait, walking:moving, atTable, action, age,
+        floor:inStreet ? .30 + (pose.lift||0) : .014, dt, phase:gait, walking:moving, atTable, action, age,
         seated:!!standingPose, look:standingPose ? yaw-Math.PI : 0, time:now/1000});
     }
     if (standingPose && !overview) {
@@ -212,7 +214,7 @@ export function createViewer(viewport, events, processImages) {
       return;
     }
     if (follow || driving) {
-      const floor = inStreet ? .30 : .014;
+      const floor = inStreet ? .30 + (pose.lift||0) : .014;
       if (driving) {
         playerCar.position.set(pose.x, floor, pose.z);
         playerCar.rotation.y = -pose.yaw;
@@ -239,7 +241,7 @@ export function createViewer(viewport, events, processImages) {
         camera.lookAt(px - backwardsX*target, floor + (1.18+pitch*1.7+tableLift*.42), pz - backwardsZ*target);
       }
     } else if (!overview) {
-      camera.position.set(px, EYE_HEIGHT + (inStreet ? 0 : .29), pz);
+      camera.position.set(px, EYE_HEIGHT + (inStreet ? .30+(pose.lift||0) : .29), pz);
       camera.rotation.set(pitch, -yaw, 0, 'YXZ');
     } else {
       const { width, depth, x, z } = state.frame;
@@ -330,6 +332,7 @@ export function createViewer(viewport, events, processImages) {
     const beforeZ = pose.z;
     move(pose, forward, strafe,
       elapsed * WALK_SPEED[inStreet ? 'street' : 'hall'], state.bounds, state.blockers, .31);
+    if(state.bridges?.length)stepBridge(pose,state.bridges,beforeX,beforeZ);
     const walked = Math.hypot(pose.x - beforeX, pose.z - beforeZ);
     moving = walked > .001;
     if (moving) direction = Math.atan2(pose.x-beforeX, beforeZ-pose.z);
@@ -454,7 +457,7 @@ export function createViewer(viewport, events, processImages) {
       drawPlan(canvas.getContext('2d'), exhibit, canvas.width, canvas.height);
     }
     paths = exhibit ? roadPaths(exhibit) : undefined;
-    traffic = paths ? createTraffic(state.scene, paths, state.bounds, state.blockers, state.start) : undefined;
+    traffic = paths ? createTraffic(state.scene, paths, state.bounds, state.blockers, state.start, state.signals, state.bridges) : undefined;
     playerCar = exhibit ? makeCar('#386b83') : undefined;
     if (playerCar) state.scene.add(playerCar);
     renderer.shadowMap.needsUpdate = true;
@@ -668,7 +671,7 @@ export function createViewer(viewport, events, processImages) {
     },
     snapshot() {
       const yaw = moving && !driving ? direction : pose.yaw;
-      return {x:pose.x,z:pose.z,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),
+      return {x:pose.x,z:pose.z,lift:Math.round((pose.lift||0)*100)/100,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),
         mode:driving ? 'drive' : standingPose ? 'sit' : action || 'walk'};
     },
     showPlayers(list) {

@@ -68,14 +68,14 @@ export class GalleryRoom extends DurableObject {
       return [409,{}];
     }
     const id=existing?.player.id || crypto.randomUUID();
-    const player = {id,name,area,x,z,yaw,mode,coat,skin,pack};
+    const player = {id,name,area,x,z,yaw,mode,coat,skin,pack,lift:Math.max(0,Math.min(4.35,Number(data.lift)||0))};
     const entry = {seen:now,socket,player};
     this.people.set(key,entry);
     if (data.compact === 1) {
       const rows = [];
       for (const other of this.people.values()) {
         const p = other.player;
-        if (p.id !== id) rows.push([p.id,p.name,p.area,p.x,p.z,p.yaw,p.mode,p.coat,p.skin,p.pack]);
+        if (p.id !== id) rows.push([p.id,p.name,p.area,p.x,p.z,p.yaw,p.mode,p.coat,p.skin,p.pack,p.lift]);
       }
       const state = JSON.stringify(rows);
       entry.state = state;

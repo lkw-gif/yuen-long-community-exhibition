@@ -46,8 +46,8 @@ export async function syncRoom(payload,signal) {
   const data = await response.json();
   if (signal.aborted) throw new Error('Cancelled');
   if (Array.isArray(data)) return {ok:true,status:200,json:()=>data};
-  if (data.rows) previous = data.rows.map(([id,name,area,x,z,yaw,mode,coat,skin,pack]) =>
-    ({id,name,area,x,z,yaw,mode,coat,skin,pack}));
+  if (data.rows) previous = data.rows.map(([id,name,area,x,z,yaw,mode,coat,skin,pack,lift=0]) =>
+    ({id,name,area,x,z,yaw,mode,coat,skin,pack,lift}));
   version = data.version;
   return {ok:true,status:200,lead:data.lead,json:()=>previous};
 }

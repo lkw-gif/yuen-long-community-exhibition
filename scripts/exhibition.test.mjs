@@ -102,3 +102,27 @@ test('bench prompts are accessible at either end and do not block the centre ais
   assert.equal(nearbyBench(seats, { x: 0, z: 23.6 }), undefined);
   assert.equal(nearbyBench(undefined, { x: 5.3, z: 23.6 }), undefined);
 });
+
+import {walkways,bridgeRoute,stepBridge,phase,stopForLight,run,landing} from '../public/src/walkways.js';
+test('walk both ways over every bridge and stay at ground level underneath',()=>{
+  for(const e of exhibits){
+    const blocks=e.buildings.map(toBlock);
+    for(const b of walkways(e)){
+      const pose=bridgeRoute(b,0);
+      for(let d=.1;d<2*(b.span+2*(run+landing+1));d+=.1){
+        const p=bridgeRoute(b,d), {x,z}=pose;
+        assert.ok(passable(bounds,blocks,p.x,p.z,.31),e.id+' '+d);
+        pose.x=p.x; pose.z=p.z;
+        stepBridge(pose,[b],x,z);
+        assert.ok(Math.abs(pose.lift-p.lift)<.001,e.id+' '+d);
+      }
+      const ground={x:b.cx,z:b.cz,lift:0};
+      stepBridge(ground,[b],b.cx,b.cz);
+      assert.equal(ground.lift,0);
+    }
+  }
+});
+test('signal cycle separates pedestrians from moving traffic',()=>{
+  for(let t=0;t<22;t+=.1) if(phase(t).walk) assert.ok(phase(t).red);
+  for(const stop of [true,false]) assert.equal(stopForLight([{x:0,z:-5,dx:0,dz:-1,stop}],{x:1,z:0,yaw:0}),stop);
+});

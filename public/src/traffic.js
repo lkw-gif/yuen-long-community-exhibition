@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { makeAvatar, residentsCount } from './avatar.js';
-import { alongRoad } from './road-network.js?v=44';
+import { alongRoad } from './road-network.js?v=45';
 import { passable } from './navigation.js';
 
 export function makeCar(colour, bus = false) {
@@ -64,7 +64,9 @@ export function makeCar(colour, bus = false) {
   return group;
 }
 
-export function createTraffic(scene, paths, bounds, blockers, start) {
+import { stopForLight, bridgeRoute } from './walkways.js';
+export function createTraffic(scene, paths, bounds, blockers, start, signals=[], bridges=[]) {
+  let time=0;
   const ordered = [...paths].sort((a, b) => b.length - a.length);
   const vehicleRoutes = ordered.slice(0, 3);
   const residents = [];
@@ -78,7 +80,7 @@ export function createTraffic(scene, paths, bounds, blockers, start) {
     const path = ordered[i % ordered.length];
     const person = makeAvatar({ index: i });
     scene.add(person.group, person.shadow);
-    residents.push({ person, path, travelled: path.length * (.12 + .11 * i), speed: .75 + i % 3 * .17, side: i % 2 ? -1 : 1 });
+    residents.push({ bridge: bridges[i], person, path, travelled: path.length * (.12 + .11 * i), speed: .75 + i % 3 * .17, side: i % 2 ? -1 : 1 });
   }
 
   // Place a neighbour within sight of the entrance, clear of the walking line.
@@ -100,7 +102,7 @@ export function createTraffic(scene, paths, bounds, blockers, start) {
     let found = -1;
     for (const [index, item] of residents.entries()) {
       const { group } = item.person;
-      if (!group.visible) continue;
+      if (!group.visible || Math.abs((pose.lift||0)-(item.lift||0))>1) continue;
       const dx = group.position.x - pose.x;
       const dz = group.position.z - pose.z;
       const distance = Math.hypot(dx, dz);
@@ -113,10 +115,12 @@ export function createTraffic(scene, paths, bounds, blockers, start) {
     return found;
   }
   function step(seconds, driver) {
+    time+=seconds;
+    for(const signal of signals)signal.update(time);
     for (const item of vehicles) {
       const before = alongRoad(item.path, item.travelled, item.path.width * .22);
       const ahead = alongRoad(item.path, item.travelled + item.speed * 1.05, item.path.width * .22);
-      const blocked = driver && Math.hypot(driver.x - ahead.x, driver.z - ahead.z) < 3.2;
+      const blocked = stopForLight(signals,before) || driver && Math.hypot(driver.x - ahead.x, driver.z - ahead.z) < 3.2;
       if (!blocked) item.travelled += seconds * item.speed;
       const position = blocked ? before : alongRoad(item.path, item.travelled, item.path.width * .22);
       item.car.position.set(position.x, .29, position.z);
@@ -126,6 +130,12 @@ export function createTraffic(scene, paths, bounds, blockers, start) {
     for (const [index, item] of residents.entries()) {
       if (!item.path || index === speaker) continue;
       item.travelled += seconds * item.speed;
+      if (item.bridge) {
+        const p=bridgeRoute(item.bridge,item.travelled);
+        item.lift=p.lift;
+        item.person.pose(p.x,p.z,p.yaw,.31+p.lift,item.travelled*5.6,seconds>0);
+        continue;
+      }
       let position = alongRoad(item.path, item.travelled, item.side * (item.path.width / 2 + .62));
       if (!passable(bounds, blockers, position.x, position.z, .29)) {
         position = alongRoad(item.path, item.travelled, -item.side * (item.path.width / 2 + .62));
@@ -144,7 +154,7 @@ export function createTraffic(scene, paths, bounds, blockers, start) {
       if (speaker < 0) return;
       const person = residents[index].person;
       const { x, z } = person.group.position;
-      person.pose(x, z, Math.atan2(pose.x - x, z - pose.z), .31, 0, false);
+      person.pose(x, z, Math.atan2(pose.x - x, z - pose.z), .31+(residents[index].lift||0), 0, false);
     },
   };
 }
