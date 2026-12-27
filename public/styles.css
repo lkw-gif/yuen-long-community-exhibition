@@ -550,3 +550,4 @@ html.exhibition-expanded { overflow: hidden; }
 #teacher-panel button:disabled {opacity:.55}
 
 .exhibits:has(li:nth-child(5)) {max-height: min(62vh, 34rem); overflow-y:auto; padding:4px; scroll-padding:4px;}
+.exhibits li.pending-work {display:flex; --accent:#8296a3; border:1px dashed var(--line); border-radius:5px; padding:.8rem; color:var(--muted)}

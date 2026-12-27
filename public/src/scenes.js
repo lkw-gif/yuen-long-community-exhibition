@@ -1,7 +1,7 @@
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { assembly, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=42';
-import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=42';
+import { assembly, catalogue, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=43';
+import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=43';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -791,7 +791,9 @@ function assemblyRoom(images) {
       }
       box(scene, white, x, .995, z, 4.76, .11, 2.92).userData.shadowCaster = true;
       box(scene, white, x, .82, z + 1.38, 4.62, .27, .07);
-      const info = project ?? { className: name, group: number, accent: accents[row], title: '待展出', titleEn: 'Awaiting display' };
+      const pending = !project && catalogue.find(item => item.className === name && item.group === number);
+      const prefix = pending ? pending.title + ' · ' : '';
+      const info = project ?? { className: name, group: number, accent: accents[row], title: prefix + '待展出', titleEn: prefix + 'Coming soon' };
       const plaque = graphic(scene, x, 1.055, z + 1.22, 1.26, .405, 768, 256, ctx => tableLabel(ctx, info));
       plaque.rotation.x = -Math.PI / 2;
       graphic(scene, x, .837, z + 1.421, 1.45, .275, 580, 110, ctx => {

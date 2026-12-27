@@ -2,12 +2,12 @@ export default [
   {
     id: "2c-1",
     group: 1,
-    title: "白塔空中庭園",
-    titleEn: "White Towers above the Garden",
+    title: "地爆天星",
+    titleEn: "地爆天星",
     summary: "白色塔樓架喺平台上，沿住樓旁彎道可以望到後方嘅綠地。",
     summaryEn: "White towers rise above a raised deck. The bend in the road opens a view of the green space behind them.",
-    alt: "白塔空中庭園模型。白色塔樓架喺平台上，沿住樓旁彎道可以望到後方嘅綠地。",
-    altEn: "White Towers above the Garden model. White towers rise above a raised deck. The bend in the road opens a view of the green space behind them.",
+    alt: "地爆天星模型。白色塔樓架喺平台上，沿住樓旁彎道可以望到後方嘅綠地。",
+    altEn: "地爆天星 model. White towers rise above a raised deck. The bend in the road opens a view of the green space behind them.",
     accent: "#397da6",
     photoCount: 2,
     buildings: [["平台塔樓", 22, 61, 30, 40, 37, "#f1ede2", "deck"], ["方樓", 54, 66, 15, 23, 13, "#f1ede2", "glass"], ["粉紅樓", 12, 16, 9, 13, 15, "#ecadc2", "glass"], ["小樓", 87, 18, 7, 12, 8, "#f1ede2", "glass"]],
@@ -21,12 +21,12 @@ export default [
   {
     id: "2c-3",
     group: 3,
-    title: "藍橋十字路",
-    titleEn: "Blue Bridge Crossing",
+    title: "2c group3",
+    titleEn: "2c group3",
     summary: "斜向天橋跨過主街，連起藍色高樓同對面嘅雙塔。",
     summaryEn: "A diagonal footbridge spans the main road between a blue high-rise and the twin towers opposite.",
-    alt: "藍橋十字路模型。斜向天橋跨過主街，連起藍色高樓同對面嘅雙塔。",
-    altEn: "Blue Bridge Crossing model. A diagonal footbridge spans the main road between a blue high-rise and the twin towers opposite.",
+    alt: "2c group3模型。斜向天橋跨過主街，連起藍色高樓同對面嘅雙塔。",
+    altEn: "2c group3 model. A diagonal footbridge spans the main road between a blue high-rise and the twin towers opposite.",
     accent: "#157ab6",
     photoCount: 2,
     buildings: [["連體塔", 39, 79, 14, 18, 25, "#157ab6", "gate"], ["西塔", 22, 29, 9, 18, 29, "#157ab6", "slender"], ["東塔", 79, 25, 14, 23, 32, "#157ab6", "steps"]],
@@ -38,4 +38,9 @@ export default [
     crossings: [[65, 54, "x"]],
     bridges: [[30, 54, -0.82, 22]]
   }
+];
+
+export const pending = [
+  { group: 2, title: '地球的某一個街' },
+  { group: 4, title: '綠化區' },
 ];

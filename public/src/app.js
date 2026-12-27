@@ -1,5 +1,5 @@
-import { mountParty } from './party.js?v=42';
-import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js?v=42';
+import { mountParty } from './party.js?v=43';
+import { assembly, catalogue, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js?v=43';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
 import { local } from './language.js';
@@ -197,8 +197,19 @@ async function refreshHearts(project,liked) {
     if(project)announce(local('未能送出心心，請重試。','Could not update your heart. Try again.'));
   } finally {busy=false}
 }
-for (const [index, exhibit] of exhibits.entries()) {
+for (const exhibit of catalogue) {
   const item = document.createElement('li');
+  if (exhibit.pending) {
+    item.className = 'card-text pending-work';
+    const label = document.createElement('span');
+    label.textContent = groupText(exhibit) + local(' · 待展出', ' · Coming soon');
+    const heading = document.createElement('strong');
+    heading.textContent = titleText(exhibit);
+    item.append(label, heading);
+    get('exhibits').append(item);
+    continue;
+  }
+  const index = exhibits.indexOf(exhibit);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'exhibit';
@@ -244,7 +255,7 @@ function announce(message) {
 function update() {
   const active = exhibits[street];
   const overhead = view === 'overview';
-  get('catalogue-count').textContent = local(`${exhibits.length} 組`, `${exhibits.length} groups`);
+  get('catalogue-count').textContent = local(`${exhibits.length} 組展出中`, `${exhibits.length} on display`);
   stage.dataset.scene = active ? 'street' : 'hall';
   stage.dataset.lighting = !active && hallNight ? 'night' : 'day';
   get('scene-title').textContent = active ? `${groupText(active)} · ${titleText(active)}` : assembly ? hallTitle : local(`${className} 虛擬展館`, `Class ${className} Virtual Gallery`);
@@ -378,7 +389,7 @@ async function init() {
   get('no-webgl').hidden = true;
   try {
     const [{ createViewer }, { prepareProcessBoard }] = await Promise.all([
-      import('./viewer.js?v=42'), import('./hall-graphics.js?v=42'),
+      import('./viewer.js?v=43'), import('./hall-graphics.js?v=43'),
     ]);
     viewer = createViewer(viewport, {
       gesture(action) {
