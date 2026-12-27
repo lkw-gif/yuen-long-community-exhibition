@@ -1,7 +1,7 @@
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { assembly, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=41';
-import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=41';
+import { assembly, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=42';
+import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=42';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -221,7 +221,22 @@ function building(group, mat, point, detail) {
     box(block, mat('#b8b7a8'), .75, -.18, .7, w + 1.7, .12, d + 1.6);
     box(block, mat('#d8d4c7'), 0, -.05, 0, w + .8, .18, d + .8);
   }
-  if (style === 'twin') {
+  if (style === 'oval') {
+    mesh(block, CYLINDER, wall, 0,height/2,0,w*.5,height,d*.5);
+    for (const level of [.33,.67,1]) mesh(block,CYLINDER,roof,0,height*level,0,w*.51,.32,d*.51);
+  } else if (style === 'dome') {
+    volume(0,0,0,w*.95,d*.92,height*.55);
+    volume(0,0,height*.55,w*.65,d*.65,height*.16);
+    mesh(block,CROWN,roof,0,height*.71,0,d*.27,height*.29,d*.27);
+  } else if (style === 'deck' || style === 'gate') {
+    const deck = style === 'deck';
+    for (const side of [-1,1]) {
+      volume(side*w*.36,0,0,w*.22,d*.76,height*(deck ? .61 : 1));
+      if (deck) volume(side*w*.14,-d*.18,height*.33,w*.19,d*.45,height*.67);
+    }
+    volume(0,0,height*.28,w*.94,d*.74,height*.055);
+    if (!deck) volume(0,0,0,w*.97,d*.93,2.8);
+  } else if (style === 'twin') {
     box(block, podium, 0, 1.2, 0, w * .98, 2.4, d * .97);
     volume(-w * .24, -d * .08, 2.4, w * .39, d * .69, height * .91 - 2.4);
     volume(w * .23, d * .08, 2.4, w * .38, d * .72, height - 2.4);
@@ -265,7 +280,7 @@ function building(group, mat, point, detail) {
   if (detail) {
     block.traverse(object => { if (object.isMesh && object.position.y > 1) object.userData.shadowCaster = true; });
     // Street-facing thresholds and metal canopy details sit against the existing footprint.
-    if (!['arcade', 'court'].includes(style)) {
+    if (!['arcade', 'court', 'deck', 'gate', 'oval'].includes(style)) {
       const paired = style === 'twin';
       const front = d * (paired ? .485 : .442);
       const offset = paired ? w * .23 : 0;
@@ -790,15 +805,15 @@ function assemblyRoom(images) {
       mesh(ceiling, CYLINDER, frame, x, 8.15, z, .035, 3.7, .035);
       mesh(ceiling, CYLINDER, frame, x, 6.25, z, .26, .44, .26);
       mesh(ceiling, CYLINDER, glow, x, 6.015, z, .22, .035, .22);
-      if (!project) {
-        mesh(scene, PLANE, poolMaterial, x, 1.052, z, 4.75, 2.91, 1).rotation.x = -Math.PI / 2;
-        continue;
+      mesh(scene, PLANE, poolMaterial, x, 1.052, z, 4.75, 2.91, 1).rotation.x = -Math.PI / 2;
+      if (row === 0) {
+        const spot = new THREE.SpotLight('#fff0d1', 0, 9, .51, .52, 2);
+        spot.position.set(x, 6, z + .6);
+        spot.target.position.set(x, 1.1, z - .12);
+        scene.add(spot, spot.target);
+        tableLights.push(spot);
       }
-      const spot = new THREE.SpotLight('#fff0d1', 0, 9, .51, .52, 2);
-      spot.position.set(x, 6, z + .6);
-      spot.target.position.set(x, 1.1, z - .12);
-      scene.add(spot, spot.target);
-      tableLights.push(spot);
+      if (!project) continue;
       box(scene, mat('#bba789'), x, 1.073, z - .18, 3.98, .04, 2.17);
       const { group } = makeDistrict(project, false, mat);
       group.scale.setScalar(.029);
@@ -818,6 +833,14 @@ function assemblyRoom(images) {
     object.castShadow = !!object.userData.shadowCaster;
     object.receiveShadow = !object.material.transparent;
   });
+  // Keep the four lamps over the closest occupied row.
+  function aimLights(z) {
+    const row = Math.max(0, Math.min(3, Math.round((z - rowZ(0)) / 6.4)));
+    for (const spot of tableLights) {
+      spot.position.z = rowZ(row) + .6;
+      spot.target.position.z = rowZ(row) - .12;
+    }
+  }
   function setNight(night) {
     scene.background.set(night ? '#192942' : '#dcebf1');
     sky.intensity = night ? .53 : 1.94;
@@ -830,7 +853,7 @@ function assemblyRoom(images) {
     for (const panel of prints) panel.material.color.set(night ? '#fff8eb' : '#ffffff');
   }
   return {
-    scene, tables, ceiling, exterior, setNight, blockers, galleryPanels, benches,
+    scene, tables, ceiling, exterior, setNight, aimLights, blockers, galleryPanels, benches,
     bounds: { x: 14.55, centerZ: 6, z: 23.65 },
     start: selectedRow < 0 ? { x: 0, z: 16.45, yaw: 0, pitch: -.018 } :
       { x: -4.25, z: rowZ(selectedRow) + 3.5, yaw: 0, pitch: -.29 },

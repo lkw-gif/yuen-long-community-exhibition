@@ -26,7 +26,8 @@ for (const name of classes) {
     for (const key of ['buildings', 'roads', 'start']) {
       if (!project[key]?.length) throw new Error(`Missing ${key}: ${id}`);
     }
-    const views = ['plan', 'thumb', 'model'];
+    const views = ['thumb', 'model'];
+    if (!project.noPlan) views.push('plan');
     for (let i = 2; i <= photoCount; i++) views.push(`model-${i}`);
     await Promise.all(views.map(view => access(`public/photos/${id}-${view}.webp`)));
   }
@@ -36,8 +37,8 @@ const page = await readFile('public/index.html', 'utf8');
 const englishPage = page
   .replace('<html lang="zh-Hant-HK">', '<html lang="en-HK">')
   .replace('<head>', '<head>\n    <base href="../">')
-  .replace('元朗社區設計｜2D 虛擬展覽', 'Yuen Long Community Design | Class 2D Exhibition')
-  .replace('參觀 2D 班四組同學嘅元朗社區設計，再行入佢哋設計嘅 3D 街區。', 'Explore four Class 2D projects, then take a 3D walk through the neighbourhoods students designed for Yuen Long.');
+  .replace('元朗社區設計｜中二聯展', 'Yuen Long Community Design | Form 2 Exhibition')
+  .replace('參觀 2A 至 2D 班同學嘅元朗社區設計，再行入佢哋設計嘅 3D 街區。', 'Explore projects from Classes 2A to 2D, then take a 3D walk through the neighbourhoods students designed for Yuen Long.');
 await mkdir(client + '/en', { recursive: true });
 await writeFile(client + '/en/index.html', englishPage);
 await mkdir(client + '/vendor', { recursive: true });

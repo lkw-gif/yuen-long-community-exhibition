@@ -1,5 +1,5 @@
-import { mountParty } from './party.js?v=41';
-import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js?v=41';
+import { mountParty } from './party.js?v=42';
+import { assembly, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js?v=42';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
 import { local } from './language.js';
@@ -348,6 +348,7 @@ function openPhoto(index, opener = viewport) {
   get('photo-group').textContent = groupText(exhibit);
   get('photo-title').textContent = titleText(exhibit);
   get('exhibit-summary').textContent = local(exhibit.summary, exhibit.summaryEn);
+  get('plan-image').hidden = !!exhibit.noPlan;
   setPhotoView('model');
   photoDialog.showModal();
   update();
@@ -377,7 +378,7 @@ async function init() {
   get('no-webgl').hidden = true;
   try {
     const [{ createViewer }, { prepareProcessBoard }] = await Promise.all([
-      import('./viewer.js?v=41'), import('./hall-graphics.js?v=41'),
+      import('./viewer.js?v=42'), import('./hall-graphics.js?v=42'),
     ]);
     viewer = createViewer(viewport, {
       gesture(action) {

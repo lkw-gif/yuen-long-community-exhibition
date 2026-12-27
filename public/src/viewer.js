@@ -1,14 +1,14 @@
-import { createPeers } from './peers.js?v=41';
-import { guide } from './guide.js?v=41';
-import { drawPlan } from './hall-graphics.js?v=41';
-import { SIZE } from './exhibits.js?v=41';
+import { createPeers } from './peers.js?v=42';
+import { guide } from './guide.js?v=42';
+import { drawPlan } from './hall-graphics.js?v=42';
+import { SIZE } from './exhibits.js?v=42';
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { disposeScene, makeHall, makeStreet } from './scenes.js?v=41';
+import { disposeScene, makeHall, makeStreet } from './scenes.js?v=42';
 import { nearbyBench, move, passable, WALK_SPEED } from './navigation.js';
 import { makeVisitor, durations } from './visitor.js?v=38';
-import { nearestRoad, roadPaths } from './road-network.js?v=41';
-import { createTraffic, makeCar } from './traffic.js?v=41';
+import { nearestRoad, roadPaths } from './road-network.js?v=42';
+import { createTraffic, makeCar } from './traffic.js?v=42';
 
 const EYE_HEIGHT = 1.65;
 const directionFromKey = new Map([
@@ -410,6 +410,7 @@ export function createViewer(viewport, events, processImages) {
     positionCamera(now);
     peers.draw(now, elapsed, inStreet, camera);
     state.rainfall?.(reducedMotion?0:elapsed,pose);
+    state.aimLights?.(camera.position.z);
     renderer.render(state.scene, camera);
     events.heading(overview ? azimuth : pose.yaw);
     updateNearby();
@@ -611,6 +612,7 @@ export function createViewer(viewport, events, processImages) {
     resize();
     resizeObserver.observe(viewport);
     positionCamera();
+    state.aimLights?.(camera.position.z);
     renderer.render(state.scene, camera);
   } catch (error) {
     destroy();

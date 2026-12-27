@@ -1,4 +1,4 @@
-import { classes } from './class-list.js';
+import { classes } from './class-list.js?v=42';
 export { classes };
 const params = new URLSearchParams(globalThis.location?.search);
 const requested = params.get('class')?.toUpperCase();

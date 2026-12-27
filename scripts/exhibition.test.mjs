@@ -11,7 +11,7 @@ const toBlock = ([, x, z, width, depth]) => {
   return { x: px, z: pz, halfW: width * SIZE.width / 200, halfD: depth * SIZE.depth / 200 };
 };
 
-test('four confirmed student exhibits have unique places and usable entrances', () => {
+test('all confirmed student exhibits have unique places and usable entrances', () => {
   const groups = exhibits.filter(item => item.className === '2D');
   assert.deepEqual(groups.map(item => item.group), [1, 2, 3, 4]);
   assert.equal(new Set(exhibits.map(item => item.id)).size, exhibits.length);
@@ -49,7 +49,7 @@ test('walking is frame-rate independent, diagonal movement is normalized and obs
 
 test('all public image variants are local WebP files without EXIF or XMP chunks', async () => {
   for (const item of exhibits) {
-    const files = ['plan', 'thumb'].map(view => photo(item, view));
+    const files = (item.noPlan ? ['thumb'] : ['plan', 'thumb']).map(view => photo(item, view));
     for (let i = 1; i <= item.photoCount; i += 1) files.push(photo(item, 'model', i));
     for (const file of files) {
       const image = await readFile(new URL(`../public/${file}`, import.meta.url));
