@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { makeAvatar, residentsCount } from './avatar.js';
-import { alongRoad } from './road-network.js?v=43';
+import { alongRoad } from './road-network.js?v=44';
 import { passable } from './navigation.js';
 
 export function makeCar(colour, bus = false) {

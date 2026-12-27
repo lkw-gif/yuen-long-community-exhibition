@@ -1,7 +1,7 @@
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { assembly, catalogue, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=43';
-import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=43';
+import { assembly, catalogue, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=44';
+import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=44';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -221,7 +221,14 @@ function building(group, mat, point, detail) {
     box(block, mat('#b8b7a8'), .75, -.18, .7, w + 1.7, .12, d + 1.6);
     box(block, mat('#d8d4c7'), 0, -.05, 0, w + .8, .18, d + .8);
   }
-  if (style === 'oval') {
+  if (style === 'cruciform') {
+    volume(0, 0, .48, w*.4, d*.4, height);
+    for (const side of [-1,1]) {
+      volume(side*w*.35, 0, .48, w*.3, d*.34, height*.95);
+      volume(0, side*d*.35, .48, w*.34, d*.3, height*.95);
+    }
+    box(block, roof, 0, height+1.15, 0, w*.23, 1.3, d*.23);
+  } else if (style === 'oval') {
     mesh(block, CYLINDER, wall, 0,height/2,0,w*.5,height,d*.5);
     for (const level of [.33,.67,1]) mesh(block,CYLINDER,roof,0,height*level,0,w*.51,.32,d*.51);
   } else if (style === 'dome') {
@@ -282,7 +289,7 @@ function building(group, mat, point, detail) {
     // Street-facing thresholds and metal canopy details sit against the existing footprint.
     if (!['arcade', 'court', 'deck', 'gate', 'oval'].includes(style)) {
       const paired = style === 'twin';
-      const front = d * (paired ? .485 : .442);
+      const front = d * (style === 'cruciform' ? .5 : paired ? .485 : .442);
       const offset = paired ? w * .23 : 0;
       const doorW = Math.min(w * .27, 2.45);
       const frame = mat('#657a76');

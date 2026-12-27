@@ -1,4 +1,4 @@
-import { world } from './exhibits.js?v=43';
+import { world } from './exhibits.js?v=44';
 
 export function roadPaths(exhibit) {
   return exhibit.roads.map(([width, vertices]) => {
