@@ -1,7 +1,7 @@
 import { local as t } from './language.js';
-import { assembly, hallClasses, className, exhibits } from './exhibits.js?v=45';
+import { assembly, hallClasses, className, exhibits } from './exhibits.js?v=46';
 
-import { syncRoom, leaveRoom, usingHttp, teach } from './room-link.js?v=45';
+import { syncRoom, leaveRoom, usingHttp, teach } from './room-link.js?v=46';
 const randomKey = () => crypto.randomUUID().replaceAll('-','');
 const hall = assembly ? 'assembly' : 'class-' + className;
 const outfits = [

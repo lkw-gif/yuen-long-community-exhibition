@@ -126,3 +126,21 @@ test('signal cycle separates pedestrians from moving traffic',()=>{
   for(let t=0;t<22;t+=.1) if(phase(t).walk) assert.ok(phase(t).red);
   for(const stop of [true,false]) assert.equal(stopForLight([{x:0,z:-5,dx:0,dz:-1,stop}],{x:1,z:0,yaw:0}),stop);
 });
+
+import {huntSpots} from '../public/src/hunt-spots.js';
+test('all 16 neighbourhoods have reachable, separate treasure and teacher locations',()=>{
+  assert.equal(exhibits.length,16);
+  for(const e of exhibits){
+    const blockers=e.buildings.map(toBlock);
+    const spots=huntSpots(e,{bounds,blockers,bridges:walkways(e)});
+    const [sx,sz]=world(...e.start);
+    const queue=[[Math.round(sx),Math.round(sz)]], seen=new Set();
+    for(const [x,z] of queue){
+      if(seen.has(x+','+z)||!passable(bounds,blockers,x,z,.4))continue;
+      seen.add(x+','+z);
+      queue.push([x+1,z],[x-1,z],[x,z+1],[x,z-1]);
+    }
+    for(const p of spots)assert.ok(p&&seen.has(p.x+','+p.z),e.id);
+    assert.ok(Math.hypot(spots[0].x-spots[1].x,spots[0].z-spots[1].z)>=24);
+  }
+});

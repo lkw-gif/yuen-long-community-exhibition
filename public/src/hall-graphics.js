@@ -1,5 +1,5 @@
 import { chapters, records, studentCount } from './making.js';
-import { assembly, className, exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js?v=45';
+import { assembly, className, exhibits, groupLabel, groupLabelEn, landUses, planFeatures, SIZE } from './exhibits.js?v=46';
 import { local } from './language.js';
 import { buildingExample, layoutExample, processSteps, sketchExample } from './process-steps.js';
 

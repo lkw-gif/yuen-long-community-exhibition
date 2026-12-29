@@ -1,9 +1,9 @@
 import { walkways, rise, run, landing, phase, surface } from './walkways.js';
-import { nearestRoad, roadPaths } from './road-network.js?v=45';
+import { nearestRoad, roadPaths } from './road-network.js?v=46';
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { assembly, catalogue, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=45';
-import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=45';
+import { assembly, catalogue, hallClasses, SIZE, exhibits, world } from './exhibits.js?v=46';
+import { galleryPrint, comparisonBoard, floorCompass, geographyBoard, heightsBoard, processBoard, studioTitle, tableLabel } from './hall-graphics.js?v=46';
 import { local } from './language.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -570,6 +570,14 @@ export function makeDistrict(exhibit, detail, mat = palette()) {
     }
   }
   const blockers = exhibit.buildings.map(b => building(group, mat, b, detail));
+  for(const [left,right,row] of exhibit.corridors??[]){
+    const [x,z]=world((left+right)/2,row),width=(right-left)*SIZE.width/100;
+    for(const y of [4.8,7]) box(group,mat('#6945a1'),x,y,z,width,.25,3);
+    for(const side of [-1,1]) {
+      box(group,mat('#6945a1'),x,5.3,z+side*1.4,width,1,.15);
+      for(let i=-2;i<=2;i++)box(group,mat('#60468a'),x+i*width/5,6,z+side*1.4,.16,2,.16);
+    }
+  }
   for (const b of bridges) footbridge(group,mat,b);
   if(detail) for(const [x,z] of exhibit.crossings) {
     const signal=junction(group,mat,nearestRoad(roads,...world(x,z)));

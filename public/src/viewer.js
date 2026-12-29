@@ -1,15 +1,16 @@
+import { createHunt } from './hunt.js?v=46';
 import { stepBridge } from './walkways.js';
-import { createPeers } from './peers.js?v=45';
-import { guide } from './guide.js?v=45';
-import { drawPlan } from './hall-graphics.js?v=45';
-import { SIZE } from './exhibits.js?v=45';
+import { createPeers } from './peers.js?v=46';
+import { guide } from './guide.js?v=46';
+import { drawPlan } from './hall-graphics.js?v=46';
+import { SIZE } from './exhibits.js?v=46';
 import { studentCount } from './making.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { disposeScene, makeHall, makeStreet } from './scenes.js?v=45';
+import { disposeScene, makeHall, makeStreet } from './scenes.js?v=46';
 import { nearbyBench, move, passable, WALK_SPEED } from './navigation.js';
 import { makeVisitor, durations } from './visitor.js?v=38';
-import { nearestRoad, roadPaths } from './road-network.js?v=45';
-import { createTraffic, makeCar } from './traffic.js?v=45';
+import { nearestRoad, roadPaths } from './road-network.js?v=46';
+import { createTraffic, makeCar } from './traffic.js?v=46';
 
 const EYE_HEIGHT = 1.65;
 const directionFromKey = new Map([
@@ -83,7 +84,7 @@ export function createViewer(viewport, events, processImages) {
   const peers = createPeers();
   let playerCar;
   let paths;
-  let traffic;
+  let traffic, hunt;
   let neighbour = -1;
   let driving = false;
   let animateStreet = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -405,6 +406,7 @@ export function createViewer(viewport, events, processImages) {
     else if (receivingInput) navigate(elapsed);
     else moving = false;
     if (inStreet) updateMap();
+    hunt?.step(animateStreet ? elapsed : 0,pose,!driving && !overview);
     if (!driving && !overview && !standingPose) {
       const walked = Math.hypot(pose.x - prevX, pose.z - prevZ);
       if (walked > .001 && walked < 1.6) events.walk(walked);
@@ -458,6 +460,8 @@ export function createViewer(viewport, events, processImages) {
     }
     paths = exhibit ? roadPaths(exhibit) : undefined;
     traffic = paths ? createTraffic(state.scene, paths, state.bounds, state.blockers, state.start, state.signals, state.bridges) : undefined;
+    hunt?.close();
+    hunt=exhibit ? createHunt(viewport,state,exhibit,schedule) : null;
     playerCar = exhibit ? makeCar('#386b83') : undefined;
     if (playerCar) state.scene.add(playerCar);
     renderer.shadowMap.needsUpdate = true;

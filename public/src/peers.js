@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { makeVisitor, durations } from './visitor.js?v=38';
-import { makeCar } from './traffic.js?v=45';
-import { disposeScene } from './scenes.js?v=45';
+import { makeCar } from './traffic.js?v=46';
+import { disposeScene } from './scenes.js?v=46';
 
 function nameTag(name) {
   const canvas = document.createElement('canvas');

@@ -551,3 +551,16 @@ html.exhibition-expanded { overflow: hidden; }
 
 .exhibits:has(li:nth-child(5)) {max-height: min(62vh, 34rem); overflow-y:auto; padding:4px; scroll-padding:4px;}
 .exhibits li.pending-work {display:flex; --accent:#8296a3; border:1px dashed var(--line); border-radius:5px; padding:.8rem; color:var(--muted)}
+
+#hunt,#find {background:#ffcf68;color:#33230b;font-weight:750;border:1px solid #fff4ca;border-radius:.5rem}
+#find {position:absolute;left:50%;top:52%;transform:translateX(-50%);padding:.65rem 1rem;white-space:nowrap;box-shadow:0 3px 14px #1236}
+#quest {width:min(26rem,94vw);padding:1.1rem;line-height:1.55}
+#quest h2 {font-size:1.25rem;margin:.4rem 0 1rem}
+#quest button {float:right;padding:.45rem .8rem;min-height:44px}
+#quest article {clear:both;border-top:1px solid #bfd7db;padding:.8rem 0}
+#quest article small {display:block;font-size:.92rem;color:#176863}
+#quest p {background:#fff0c9;color:#503612;padding:.8rem;border-radius:.5rem}
+
+#quest article {display:flow-root}
+#quest article button {margin-top:.25rem;color:#155466;background:#e6f5f4;font-size:.9rem}
+.hunt-pin {position:absolute;width:16px;height:16px;border:3px solid white;border-radius:50%;box-shadow:0 0 0 2px #9f3c12;background:#f86924;transform:translate(-50%,-50%)}

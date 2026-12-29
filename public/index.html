@@ -7,9 +7,9 @@
     <meta name="description" content="參觀 2A 至 2D 班同學嘅元朗社區設計，再行入佢哋設計嘅 3D 街區。">
     <title>元朗社區設計｜中二聯展</title>
     <link rel="icon" href="./favicon.png">
-    <link rel="stylesheet" href="./styles.css?v=45">
+    <link rel="stylesheet" href="./styles.css?v=46">
     <link rel="modulepreload" href="./src/exhibits.js">
-    <script type="module" src="./src/app.js?v=45"></script>
+    <script type="module" src="./src/app.js?v=46"></script>
   </head>
   <body>
     <header class="site-bar">
@@ -70,11 +70,13 @@
               <button class="floating-button night-toggle" id="night-toggle" type="button" aria-pressed="false" hidden><span class="night-icon" aria-hidden="true">☾</span> <span class="zh" lang="zh-Hant-HK">夜間模式</span> <span class="en" lang="en">Night mode</span></button>
               <button class="floating-button process-open" id="gallery-view" type="button" hidden><span class="zh">製作畫廊</span><span class="en">Gallery</span></button>
               <button class="floating-button process-open" id="process-open" type="button" aria-haspopup="dialog" hidden><span class="zh" lang="zh-Hant-HK">製作流程</span> <span class="en" lang="en">Design process</span></button>
+              <button class="floating-button" id="hunt" type="button" hidden aria-haspopup="dialog"></button>
               <button class="floating-button" id="return-hall" type="button" hidden><span class="zh" lang="zh-Hant-HK">返回展廳</span> <span class="en" lang="en">Back to exhibition</span></button>
               <button class="floating-button" id="current-photos" type="button" hidden><span class="zh" lang="zh-Hant-HK">作品相片</span> <span class="en" lang="en">Project photos</span></button>
               <select id="weather" class="floating-button" hidden></select>
               <button class="floating-button" id="traffic-toggle" type="button" aria-pressed="true" hidden><span class="zh" lang="zh-Hant-HK">街道動態</span> <span class="en" lang="en">Street activity</span></button>
             </div>
+            <button id="find" type="button" hidden></button>
             <div id="street-map" hidden><canvas width="396" height="210"></canvas><i></i></div>
             <div id="guide-bar" hidden>
               <strong id="guide-label" aria-live="polite"></strong>

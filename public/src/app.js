@@ -1,5 +1,5 @@
-import { mountParty } from './party.js?v=45';
-import { assembly, catalogue, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js?v=45';
+import { mountParty } from './party.js?v=46';
+import { assembly, catalogue, hallClasses, classes, className, exhibits, groupLabel, groupLabelEn, photo } from './exhibits.js?v=46';
 import { chapters, records, studentCount } from './making.js';
 import { ambience } from './ambience.js';
 import { local } from './language.js';
@@ -389,7 +389,7 @@ async function init() {
   get('no-webgl').hidden = true;
   try {
     const [{ createViewer }, { prepareProcessBoard }] = await Promise.all([
-      import('./viewer.js?v=45'), import('./hall-graphics.js?v=45'),
+      import('./viewer.js?v=46'), import('./hall-graphics.js?v=46'),
     ]);
     viewer = createViewer(viewport, {
       gesture(action) {

@@ -1,4 +1,4 @@
-import { world } from './exhibits.js?v=45';
+import { world } from './exhibits.js?v=46';
 
 export const rise = 4.35;
 export const run = 7.2;

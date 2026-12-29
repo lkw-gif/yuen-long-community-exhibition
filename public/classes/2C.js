@@ -19,6 +19,20 @@ export default [
     crossings: [[52, 90, "x"]]
   },
   {
+    id: "2c-2", group: 2, title: "地球的某一個街", titleEn: "A Street Somewhere on Earth",
+    summary: "由藍樓出發，沿草地行到粉紅高樓，再望向對面兩座白樓之間嘅紫色連廊。",
+    summaryEn: "Follow the grass from the blue block to the pink tower and look across at the purple walkway between the white buildings.",
+    alt: "地球的某一個街，草地環繞藍樓、粉紅高樓及白色樓群。", altEn: "Grass borders blue, pink and white buildings.",
+    accent: "#b65380", photoCount: 4,
+    buildings: [["藍樓",25,59,20,14,12,"#1751a3","steps"],["白塔",47,27,11,17,26,"#faf7ee","slender"],["白色雙塔",70,27,17,21,24,"#faf7ee","deck"],["粉紅高樓",66,62,11,18,32,"#ecadc2","slender"]],
+    plots:[[25,60,25,22,"#efcf43"],[55,27,32,25,"#aa78d1"],[70,61,31,24,"#2966a7"],[86,17,10,10,"#ea873b"]],
+    plotUses:["school","commercial","residential","other"],
+    parks:[[[14,14],[36,14],[36,40],[14,40]],[[14,73],[43,73],[38,84],[14,84]],[[38,80],[86,80],[86,84],[38,84]],[[85,25],[89,25],[89,82],[85,82]]],
+    roads:[[5,[[39,15],[39,44],[82,44],[82,15]]],[5,[[39,44],[39,57],[52,57]]]],
+    start:[50,69,0],crossings:[[53,44,"x"]],
+    corridors:[[52.5,61.5,27]]
+  },
+  {
     id: "2c-3",
     group: 3,
     title: "2c group3",
@@ -65,8 +79,4 @@ export default [
     roads: [[5.6,[[1,54],[21,54]]],[5.2,[[63,30],[52,30],[52,43]]]],
     start: [5,54,1.57], crossings: [[13,54,"x"]]
   }
-];
-
-export const pending = [
-  { group: 2, title: '地球的某一個街' },
 ];
